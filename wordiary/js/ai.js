@@ -1,38 +1,42 @@
 import { cleanArt } from "./draw.js";
+import { GLYPHS, glyphJSON } from "./glyphs.js";
 
-/* ---------------- drawings: a signage pictogram for the whole sentence, plus a small icon per key expression ---------------- */
-const DRAW_EXAMPLES = `Example "eye" (observant): [{"d":"M18 100 Q100 22 182 100 Q100 178 18 100 Z","m":"sf"},{"c":[100,100,30],"m":"s"},{"c":[100,100,9],"m":"d"},{"d":"M58 58 L46 36 M100 46 L100 22 M142 58 L154 36","m":"s"}]
-Example "tea" (comfort): [{"d":"M80 64 Q68 50 80 38 Q92 26 80 12 M118 64 Q106 50 118 38 Q130 26 118 12","m":"s"},{"d":"M150 98 Q184 96 180 122 Q176 144 146 138","m":"s"},{"d":"M42 84 L158 84 L150 140 Q146 162 124 162 L76 162 Q54 162 50 140 Z","m":"sf"},{"d":"M26 180 L174 180","m":"s"}]
-Example "battery" (need to rest): [{"d":"M22 58 L162 58 L162 142 L22 142 Z","m":"s"},{"d":"M162 84 L178 84 L178 116 L162 116 Z","m":"s"},{"d":"M106 70 L78 106 L104 106 L92 132 L124 92 L98 92 Z","m":"s"}]`;
+/* ---------------- drawings: a symbol for the whole sentence (signage), plus a small symbol per key expression ---------------- */
+const DRAW_EXAMPLES = GLYPHS.map((g) => `Example "${g.name}" (${g.meaning}): ${glyphJSON(g)}`).join("\n");
 
 export function buildDrawPrompt({ sentence, meaning, scene, words }) {
   const list = (words || []).slice(0, 5);
-  return `You draw simple, friendly pictograms for an English-expression card. The style is a bold hand-drawn line icon: thick ink outlines, a few mint-filled areas, tiny solid dots for eyes or details. Think of a sign on a wall: readable at a glance, no text, no tiny details.
+  return `You draw small symbols for an English-expression card, in the style of hand-painted symbol sets (wellness glyphs, boho icons, ink doodles).
+Style:
+- One ink colour only. Bold brush strokes and solid shapes; no outlines filled with another colour.
+- Symbolic, not literal: one simple object or sign stands for the feeling (a spiral for thinking, waves for calm, a sun of dots for a bright day, an eye with dots above it for noticing). No scenes, no backgrounds, no frames.
+- Open strokes are welcome: lines do not have to close. Small round dots are the accents.
+- Slightly organic and imperfect, like it was painted quickly with a brush.
 
 Canvas: 200 x 200. Keep every coordinate between 10 and 190.
 Each shape is one of:
   {"d": "<path>", "m": "<mode>"}   path uses ONLY absolute commands M L Q C Z (uppercase), numbers separated by spaces
   {"c": [cx, cy, r], "m": "<mode>"}  a circle
   {"e": [cx, cy, rx, ry], "m": "<mode>"}  an ellipse
-Modes: "s" = outline only, "sf" = mint fill with outline, "d" = solid ink (only for small dots or small details).
-The signage is an icon, not an illustration: 2 to 4 shapes, at most 5, drawn as simply as the examples. Each small icon: 1 to 3 shapes.
-Never draw text: no letters, words, numbers or labels anywhere. Show the idea with one main object, not a scene.
+Modes: "s" = a brush stroke along the path, "d" = a solid ink shape (dots, filled bowls, leaves, half suns).
+The signage: 1 to 4 strokes or solid shapes plus up to 6 small dots, as simple as the examples. Each small icon: 1 to 3 shapes plus up to 3 dots.
+Never draw text: no letters, words, numbers or labels anywhere.
 
 ${DRAW_EXAMPLES}
 
 The sentence: "${sentence}"
-${meaning ? `What it means (Korean): ${meaning}\n` : ""}${scene ? `Scene to show on the sign: ${scene}\n` : ""}Small icons are needed for: ${list.length ? list.map((w) => `"${w}"`).join(", ") : "(none)"}
+${meaning ? `What it means (Korean): ${meaning}\n` : ""}${scene ? `What the symbol could hint at: ${scene}\n` : ""}Small icons are needed for: ${list.length ? list.map((w) => `"${w}"`).join(", ") : "(none)"}
 
 Reply with ONLY this JSON:
-{"signage": [shapes for one simple icon that captures the situation or feeling of the whole sentence], "icons": {${list.map((w) => `"${w}": [shapes]`).join(", ")}}}`;
+{"signage": [shapes for one symbol that captures the feeling of the whole sentence], "icons": {${list.map((w) => `"${w}": [shapes]`).join(", ")}}}`;
 }
 
 export function cleanDrawing(raw, words) {
-  const signage = cleanArt(raw && raw.signage, 5);
+  const signage = cleanArt(raw && raw.signage, 10);
   const icons = {};
   const src = (raw && typeof raw.icons === "object" && raw.icons) || {};
   for (const w of (words || []).slice(0, 5)) {
-    const art = cleanArt(src[w], 3);
+    const art = cleanArt(src[w], 6);
     if (art) icons[w] = art;
   }
   return { signage, icons };

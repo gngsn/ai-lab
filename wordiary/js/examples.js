@@ -18,7 +18,7 @@ export const EXAMPLES = [
       recommendWhy: "오랜만에 모교를 방문한 감정을 표현한다면 두 번째가 특히 자연스러워! ☀️",
       covered: ["모교 방문", "향수/그리움"],
       assumed: "",
-      scene: "a university gate with a heart-shaped memory bubble",
+      scene: "a half sun rising out of a bowl, with dots above it",
     },
   },
   {
@@ -40,7 +40,7 @@ export const EXAMPLES = [
       recommendWhy: "두 번째 버전 추천! 사진과 함께 보내기 딱 좋아. ☀️",
       covered: ["맞장구", "학교 앞 풍경", "북한산 근처", "아름다운 경치", "특히 가을 풍경을 좋아함"],
       assumed: "",
-      scene: "a mountain with autumn leaves behind a small campus building",
+      scene: "a single mountain stroke with a falling leaf",
     },
   },
   {
@@ -62,7 +62,7 @@ export const EXAMPLES = [
       recommendWhy: "여기서는 how much I think about things가 가장 자연스럽고 편안한 표현이야! 😊",
       covered: ["관련이 있는 것 같음", "생각을 많이 함"],
       assumed: "문장이 'and'에서 끊겨서, 생각을 많이 하는 것까지만 담았어.",
-      scene: "a head with swirling thought lines and a small cloud",
+      scene: "a spiral with one dot",
     },
   },
   {
@@ -83,7 +83,7 @@ export const EXAMPLES = [
       recommendWhy: "조금 더 신기해하는 느낌으로는 두 번째가 좋아. ☀️",
       covered: ["나도 그래", "흥미로운 걸 발견함", "내 꿈이 남들보다 상상력이 풍부함"],
       assumed: "",
-      scene: "a sleeping face under a big dream cloud with a star and a moon",
+      scene: "a crescent moon with a few dots like stars",
     },
   },
 ];

@@ -84,7 +84,7 @@ export function renderPage(page, idx) {
   let y = TOP + p.rows[0];
   if (p.withArt) {
     const size = Math.min(p.rows[1], IW);
-    drawArt(ctx, (card.sign && card.sign.art) || card.icon, X0 + (IW - size) / 2, y + (p.rows[1] - size) / 2, size, 9);
+    drawArt(ctx, (card.sign && card.sign.art) || card.icon, X0 + (IW - size) / 2, y + (p.rows[1] - size) / 2, size, 12);
     y += p.rows[1];
   }
   const enRow = p.withArt ? p.rows[2] : p.rows[1];

@@ -14,7 +14,7 @@ const SCHEMA = `{
   "recommendWhy": "어느 버전이 이 상황에 왜 좋은지, 친구에게 말하듯 한 문장 + 이모지",
   "covered": ["each idea in their input, in Korean, a few words each"],
   "assumed": "the input was cut off or unclear: say in Korean how you read it; otherwise \\"\\"",
-  "scene": "a short English description of one simple pictogram that shows the situation or feeling"
+  "scene": "one simple symbol for the feeling, a few words (e.g. a spiral, waves, a sun made of dots, an eye with dots above it)"
 }`;
 
 const RULES = `Rules:

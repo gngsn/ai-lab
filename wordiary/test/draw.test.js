@@ -52,6 +52,11 @@ test("cleanDrawing keeps only icons for the requested words, drops any label and
   assert.equal(out.signage.length, 1);
   assert.deepEqual(Object.keys(out.icons), ["brings back"]);
   assert.equal("label" in out, false);
-  assert.equal(cleanDrawing({ signage: Array(9).fill({ c: [100, 100, 20] }) }, []).signage.length, 5);
+  assert.equal(cleanDrawing({ signage: Array(14).fill({ c: [100, 100, 20] }) }, []).signage.length, 10);
   assert.deepEqual(cleanDrawing(null, ["x"]), { signage: null, icons: {} });
+});
+
+test("every style example in the drawing prompt passes validation untouched", async () => {
+  const { GLYPHS } = await import("../js/glyphs.js");
+  for (const g of GLYPHS) assert.equal(cleanArt(g.shapes, 10).length, g.shapes.length, g.name);
 });

@@ -17,13 +17,15 @@ export const SAMPLE_WORK = {
   versions: [version], vi: 0, which: version.recommend, picks: defaultPicks(version), breakAt: 0,
   drawing: {
     signage: [
-      ["M20 166 L76 70 L104 110 L132 76 L180 166 Z", "sf"],
-      ["M136 32 a16 16 0 1 0 32 0 a16 16 0 1 0 -32 0 Z", "s"],
-      ["M20 166 L180 166", "s"],
+      ["M22 152 Q58 70 96 112 Q126 58 178 152", "s"],
+      ["M118 162 Q132 138 156 140 Q144 164 118 162 Z", "d"],
+      ["M100 44 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0 Z", "d"],
+      ["M66 58 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 Z", "d"],
+      ["M138 58 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 Z", "d"],
     ],
     icons: {
-      "beautiful scenery": [["M24 150 L80 60 L112 106 L136 80 L176 150 Z", "sf"], ["M24 150 L176 150", "s"]],
-      "I especially love how it looks in autumn": [["M100 30 C150 60 150 130 100 170 C50 130 50 60 100 30 Z", "sf"], ["M100 50 L100 180", "s"]],
+      "beautiful scenery": [["M24 140 Q60 70 98 108 Q128 62 176 140", "s"]],
+      "I especially love how it looks in autumn": [["M60 150 Q60 60 150 50 Q150 140 60 150 Z", "d"], ["M40 170 L110 96", "s"]],
     },
   },
   card: null, usedIn: [],

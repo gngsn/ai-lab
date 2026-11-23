@@ -225,7 +225,7 @@ function drawSignPreview(w) {
   const cv = $("sign"); const ctx = cv.getContext("2d");
   ctx.clearRect(0, 0, cv.width, cv.height);
   const d = w.drawing;
-  drawArt(ctx, (d && d.signage) || "chat", 10, 10, cv.width - 20, 9);
+  drawArt(ctx, (d && d.signage) || "chat", 10, 10, cv.width - 20, 12);
 }
 
 function renderWork() {

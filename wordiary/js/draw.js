@@ -88,16 +88,50 @@ export function artPolys(art) {
   return out;
 }
 
-function strokePolys(ctx, polys, sw) {
-  ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.lineWidth = sw; ctx.strokeStyle = COL.ink;
-  for (const { pts, mode, closed } of polys) {
-    ctx.beginPath();
-    pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
-    if (closed) ctx.closePath();
-    if (mode === "d") { ctx.fillStyle = COL.ink; ctx.fill(); continue; }
-    if (mode === "sf") { ctx.fillStyle = COL.mint; ctx.fill(); }
-    ctx.stroke();
+// a brush stroke: filled outline whose width swells in the middle and tapers to round tips (open lines),
+// or breathes slightly around the loop (closed lines)
+function brush(ctx, pts, closed, sw, seed) {
+  const n = pts.length;
+  if (n < 2) return;
+  const r = rng(seed);
+  const ph = r() * Math.PI * 2, k = 1 + Math.floor(r() * 2);
+  const W = pts.map((_, i) => {
+    const t = i / (n - 1);
+    return closed ? sw * (0.88 + 0.14 * Math.sin(t * Math.PI * 2 * k + ph))
+      : sw * (0.42 + 0.58 * Math.pow(Math.sin(Math.PI * t), 0.6)) * (0.94 + 0.08 * Math.sin(t * Math.PI * 3 + ph));
+  });
+  const left = [], right = [];
+  for (let i = 0; i < n; i++) {
+    // closed loops repeat their first point at the end, so the direction wraps across that seam
+    const a = closed && i === 0 ? pts[n - 2] : pts[Math.max(0, i - 1)];
+    const b = closed && i === n - 1 ? pts[1] : pts[Math.min(n - 1, i + 1)];
+    let tx = b[0] - a[0], ty = b[1] - a[1];
+    const len = Math.hypot(tx, ty) || 1; tx /= len; ty /= len;
+    const h = W[i] / 2;
+    left.push([pts[i][0] - ty * h, pts[i][1] + tx * h]);
+    right.push([pts[i][0] + ty * h, pts[i][1] - tx * h]);
   }
+  ctx.beginPath();
+  left.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+  for (let i = n - 1; i >= 0; i--) ctx.lineTo(right[i][0], right[i][1]);
+  ctx.closePath(); ctx.fill();
+  if (!closed) for (const i of [0, n - 1]) { ctx.beginPath(); ctx.arc(pts[i][0], pts[i][1], W[i] / 2, 0, Math.PI * 2); ctx.fill(); }
+}
+
+// one ink colour only: "d" is a solid shape, every other mode is a brush line ("sf" from older drawings draws as a line)
+function strokePolys(ctx, polys, sw) {
+  ctx.fillStyle = COL.ink; ctx.strokeStyle = COL.ink;
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  polys.forEach(({ pts, mode, closed }, idx) => {
+    if (mode === "d") {
+      ctx.beginPath();
+      pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+      ctx.closePath(); ctx.fill();
+      ctx.lineWidth = Math.max(2, sw * 0.25); ctx.stroke();   // softens the edge like ink spreading
+      return;
+    }
+    brush(ctx, pts, closed, sw, idx * 7919 + pts.length);
+  });
 }
 
 // draws `art` (icon name or drawing) into a size×size box at x,y; sw is the line width in 200-unit space
