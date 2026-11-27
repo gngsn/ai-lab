@@ -6,10 +6,13 @@ const DRAW_EXAMPLES = GLYPHS.map((g) => `Sentence: ${JSON.stringify(g.sentence)}
 
 export const CONCEPTS = 4;
 
-export function buildDrawPrompt({ sentence, meaning, scene, avoid }) {
+export function buildDrawPrompt({ sentence, meaning, scene, avoid, hint }) {
   return `You draw the picture for an English-expression card. The picture must clearly belong to THIS sentence: someone who reads the sentence should see at once why this picture goes with it.
 
-How to choose what to draw:
+${hint ? `THE USER TOLD YOU WHAT TO DRAW: ${JSON.stringify(hint)} (may be Korean).
+All four concepts must draw exactly that, recognisably. Make them four different takes on it: a different pose, angle, crop, or one small detail from the sentence added. Do not switch to another subject. The rules below about choosing from the sentence only apply to those small details.
+
+` : ""}How to choose what to draw:
 1. Find the concrete things in the sentence: objects, places, people, actions (for "I spilled coffee on my laptop this morning": a coffee cup, a splash, a laptop, a rising sun for the morning).
 2. For each concept, pick a different word or phrase from the sentence ("from") and draw that thing itself, as literally as a few strokes allow.
 3. Only when the sentence has nothing concrete, draw the main action or a familiar sign for it. Never fall back to a generic symbol (sparkles, a sun, a heart, a flower) unless the sentence talks about it.

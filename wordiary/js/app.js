@@ -117,9 +117,9 @@ async function ask(ev) {
     };
     await ref.set(entry);
     state.local = null; state.workId = ref.id;
+    renderWork();   // the saved entry may already be in state.entries from the snapshot that fired during set()
     $("q").value = "";
     setStatus("");
-    drawFor(ref.id, version);
     $("work").scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (e) {
     setStatus(errMsg(e, "교정하지"), !(e && e.code === "aborted"));
@@ -158,14 +158,16 @@ async function requestDrawing(input) {
   }
   return null;
 }
-// draws four concepts; a redraw passes the concepts already shown so Claude draws other things from the sentence
-async function drawFor(id, version, previous = null) {
+// draws four concepts when the user asks; with a hint all four draw that thing, without one they come from the sentence.
+// Asking again with the same hint passes the concepts already shown so Claude tries other takes.
+async function drawFor(id, version, previous = null, hint = "") {
   if (!state.sample || !state.db || state.drawing.has(id)) return;
   state.drawing.add(id); renderWork();
   try {
-    const avoid = ((previous && previous.options) || []).map((o) => o.concept).filter(Boolean);
-    const out = await requestDrawing({ sentence: sentenceOf(version, version.recommend), meaning: version.meaningKo, scene: previous ? "" : version.scene, avoid });
-    if (out) await state.db.collection("entries").doc(id).update({ drawing: out });
+    const sameHint = previous && (previous.hint || "") === hint;
+    const avoid = sameHint ? (previous.options || []).map((o) => o.concept).filter(Boolean) : [];
+    const out = await requestDrawing({ sentence: sentenceOf(version, version.recommend), meaning: version.meaningKo, scene: hint || previous ? "" : version.scene, avoid, hint });
+    if (out) await state.db.collection("entries").doc(id).update({ drawing: { ...out, hint } });
     else if (state.workId === id) setWorkStatus("그림을 그리지 못해서 기본 아이콘을 넣었어요. 다시 그리기를 눌러 보세요.", true);
   } catch (e) {
     if (state.workId === id) setWorkStatus(e && e.code === "rate_limited" ? "요청이 많아 그림을 못 그렸어요. 잠시 후 다시 그리기를 눌러 주세요." : "그림을 그리지 못했어요.", true);
@@ -248,10 +250,13 @@ function renderWork() {
   $("wInput").textContent = w.input;
 
   const drawingNow = state.drawing.has(w.id);
-  $("drawStatus").textContent = drawingNow ? "Claude가 그리는 중…" : (w.drawing ? "" : "아직 그림이 없어요");
+  $("drawStatus").textContent = drawingNow ? "Claude가 4가지로 그리는 중…" : "";
   $("drawStatus").classList.toggle("pulse", drawingNow);
   $("redraw").disabled = drawingNow || !state.sample || !!state.local;
-  $("redraw").hidden = !!state.local;
+  $("redraw").textContent = w.drawing && w.drawing.options && w.drawing.options.length ? "다시 그리기" : "그리기";
+  $("hintForm").hidden = !!state.local;
+  $("sign").hidden = !(w.drawing && w.drawing.signage);
+  if (state.hintFor !== w.id) { state.hintFor = w.id; $("hint").value = (w.drawing && w.drawing.hint) || ""; }
   fontsReady.then(() => drawSignPreview(w));
   renderConcepts(w);
 
@@ -543,7 +548,11 @@ $("stop").onclick = () => state.controller && state.controller.abort();
 $("thread").onchange = () => { state.threadId = $("thread").value || null; renderThreads(); };
 $("whichClosest").onchange = () => saveWork({ which: "closest" }, { now: false });
 $("whichNatural").onchange = () => saveWork({ which: "natural" }, { now: false });
-$("redraw").onclick = () => { const w = work(); if (w) drawFor(w.id, w.versions[w.vi], w.drawing); };
+$("hintForm").onsubmit = (ev) => {
+  ev.preventDefault();
+  const w = work(); if (!w) return;
+  drawFor(w.id, w.versions[w.vi], w.drawing, $("hint").value.replace(/\s+/g, " ").trim().slice(0, 80));
+};
 $("clarifyOpen").onclick = () => { $("clarify").hidden = !$("clarify").hidden; if (!$("clarify").hidden) $("clarifyText").focus(); };
 $("clarify").onsubmit = (ev) => { ev.preventDefault(); refine($("clarifyText").value, true); };
 $("refine").onsubmit = (ev) => { ev.preventDefault(); refine($("refineText").value); };

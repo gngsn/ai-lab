@@ -43,10 +43,15 @@
     <div class="sign-wrap">
       <canvas id="sign" width="400" height="400" aria-label="고른 그림"></canvas>
       <div class="concepts" id="concepts" role="radiogroup" aria-label="그림 컨셉 고르기"></div>
-      <div class="row sign-row">
-        <span class="status" id="drawStatus"></span>
-        <button class="link" id="redraw" type="button">새 컨셉 4개 그리기</button>
-      </div>
+      <form class="hint" id="hintForm">
+        <label for="hint">무엇을 그릴까요?</label>
+        <div class="row">
+          <input id="hint" autocomplete="off" placeholder="예) 커피잔, 북한산, 잠자는 고양이">
+          <button class="btn" id="redraw" type="submit">그리기</button>
+        </div>
+        <p class="note" id="hintNote">비워 두면 문장을 보고 그려요. 한 번에 4가지로 그려 드려요.</p>
+        <span class="status" id="drawStatus" role="status"></span>
+      </form>
     </div>
 
     <div class="versions" id="versions" role="tablist" aria-label="다듬은 버전"></div>

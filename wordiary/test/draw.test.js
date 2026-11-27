@@ -76,3 +76,11 @@ test("every style example in the drawing prompt passes validation untouched", as
   const { GLYPHS } = await import("../js/glyphs.js");
   for (const g of GLYPHS) assert.equal(cleanArt(g.shapes, 10).length, g.shapes.length, g.concept);
 });
+
+test("a hint makes all four concepts draw that thing", async () => {
+  const { buildDrawPrompt } = await import("../js/ai.js");
+  const p = buildDrawPrompt({ sentence: "I spilled coffee", hint: "커피잔" });
+  assert.match(p, /THE USER TOLD YOU WHAT TO DRAW: "커피잔"/);
+  assert.match(p, /All four concepts must draw exactly that/);
+  assert.ok(!/THE USER TOLD YOU/.test(buildDrawPrompt({ sentence: "I spilled coffee" })));
+});

@@ -201,3 +201,11 @@ select, .work input:not([type]), .work input[type="text"] {
 .concept span { font-size: 12px; font-weight: 700; line-height: 1.3; text-align: center; overflow-wrap: anywhere; }
 .concept small { font-size: 11px; line-height: 1.3; text-align: center; opacity: .75; overflow-wrap: anywhere; }
 .concept[aria-checked="true"] { border-color: var(--on-mint); background: rgba(255,255,255,.6); }
+
+/* drawing hint */
+.hint { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 480px; color: var(--on-mint); }
+.hint label { font-weight: 800; font-size: 14px; }
+.hint .row { flex-wrap: nowrap; }
+.hint input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 9px 10px; border-radius: 10px; border: 2px solid var(--on-mint); background: #F7FBF8; color: #1E2622; }
+.hint .btn { background: #2E2E2E; color: #B9E2C9; flex: none; }
+.hint .note { color: #3F4C45; font-size: 13px; }
