@@ -42,18 +42,34 @@ test("artOf accepts drawings and icon names, else the chat bubble", () => {
   assert.equal(artOf(null), ICONS.chat);
 });
 
-test("cleanDrawing keeps only icons for the requested words, drops any label and caps the signage", () => {
+test("cleanDrawing keeps up to four valid concepts and picks the first", () => {
+  const ok = (c) => ({ concept: `  ${c}  `, shapes: [{ c: [100, 100, 30], m: "d" }] });
   const raw = {
-    label: "MEMORY LANE",
-    signage: [{ c: [100, 100, 50], m: "sf" }],
+    concepts: [ok("나선"), { concept: "broken", shapes: [{ d: "bad" }] }, ok("물결"), ok("해"), ok("눈"), ok("다섯째")],
     icons: { "brings back": [{ d: "M20 20 L180 180" }], other: [{ d: "M20 20 L30 30" }], vivid: [{ d: "bad" }] },
   };
   const out = cleanDrawing(raw, ["brings back", "vivid"]);
-  assert.equal(out.signage.length, 1);
+  assert.deepEqual(out.options.map((o) => o.concept), ["나선", "물결", "해", "눈"]);
+  assert.equal(out.pick, 0);
+  assert.equal(out.signage, out.options[0].art);
   assert.deepEqual(Object.keys(out.icons), ["brings back"]);
-  assert.equal("label" in out, false);
-  assert.equal(cleanDrawing({ signage: Array(14).fill({ c: [100, 100, 20] }) }, []).signage.length, 10);
-  assert.deepEqual(cleanDrawing(null, ["x"]), { signage: null, icons: {} });
+  assert.equal(cleanDrawing({ concepts: [{ shapes: Array(14).fill({ c: [100, 100, 20] }) }] }, []).signage.length, 10);
+  assert.deepEqual(cleanDrawing(null, ["x"]), { options: [], pick: 0, signage: null, icons: {} });
+});
+
+test("a single old-style signage reply becomes one concept", () => {
+  const out = cleanDrawing({ signage: [{ c: [100, 100, 30] }] }, []);
+  assert.equal(out.options.length, 1);
+  assert.equal(out.options[0].concept, "");
+});
+
+test("the prompt asks for four concepts and passes concepts to avoid", async () => {
+  const { buildDrawPrompt } = await import("../js/ai.js");
+  const p = buildDrawPrompt({ sentence: "Hi", words: [], avoid: ["나선 하나와 점"] });
+  assert.match(p, /Draw 4 different concepts/);
+  assert.match(p, /"나선 하나와 점"/);
+  assert.equal((p.match(/"concept":/g) || []).length, 4);
+  assert.ok(!/Already shown/.test(buildDrawPrompt({ sentence: "Hi", words: [] })));
 });
 
 test("every style example in the drawing prompt passes validation untouched", async () => {

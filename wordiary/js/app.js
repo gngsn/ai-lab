@@ -158,12 +158,14 @@ async function requestDrawing(input) {
   }
   return null;
 }
-async function drawFor(id, version) {
+// draws four concepts; a redraw passes the concepts already shown so Claude tries other ideas, and keeps icons it did not redraw
+async function drawFor(id, version, previous = null) {
   if (!state.sample || !state.db || state.drawing.has(id)) return;
   state.drawing.add(id); renderWork();
   try {
-    const out = await requestDrawing({ sentence: sentenceOf(version, version.recommend), meaning: version.meaningKo, scene: version.scene, words: version.points.map((p) => p.en) });
-    if (out) await state.db.collection("entries").doc(id).update({ drawing: out });
+    const avoid = ((previous && previous.options) || []).map((o) => o.concept).filter(Boolean);
+    const out = await requestDrawing({ sentence: sentenceOf(version, version.recommend), meaning: version.meaningKo, scene: previous ? "" : version.scene, words: version.points.map((p) => p.en), avoid });
+    if (out) await state.db.collection("entries").doc(id).update({ drawing: { ...out, icons: { ...((previous && previous.icons) || {}), ...out.icons } } });
     else if (state.workId === id) setWorkStatus("그림을 그리지 못해서 기본 아이콘을 넣었어요. 다시 그리기를 눌러 보세요.", true);
   } catch (e) {
     if (state.workId === id) setWorkStatus(e && e.code === "rate_limited" ? "요청이 많아 그림을 못 그렸어요. 잠시 후 다시 그리기를 눌러 주세요." : "그림을 그리지 못했어요.", true);
@@ -228,6 +230,23 @@ function drawSignPreview(w) {
   drawArt(ctx, (d && d.signage) || "chat", 10, 10, cv.width - 20, 12);
 }
 
+// the four concepts as small buttons under the big drawing; picking one makes it the card's signage
+function renderConcepts(w) {
+  const box = $("concepts");
+  const opts = (w.drawing && w.drawing.options) || [];
+  box.hidden = opts.length < 2;
+  if (opts.length < 2) { box.replaceChildren(); return; }
+  const pick = w.drawing.pick || 0;
+  box.replaceChildren(...opts.map((o, i) => {
+    const b = el("button", { type: "button", class: "concept", role: "radio", "aria-checked": i === pick ? "true" : "false", "aria-label": `컨셉 ${i + 1}${o.concept ? ": " + o.concept : ""}` });
+    const cv = el("canvas", { width: 120, height: 120, "aria-hidden": "true" });
+    drawArt(cv.getContext("2d"), o.art, 6, 6, 108, 13);
+    b.append(cv, el("span", { text: o.concept || `컨셉 ${i + 1}` }));
+    b.onclick = () => saveWork({ drawing: { ...w.drawing, pick: i, signage: o.art } });
+    return b;
+  }));
+}
+
 function renderWork() {
   const w = work();
   $("work").hidden = !w;
@@ -242,6 +261,7 @@ function renderWork() {
   $("redraw").disabled = drawingNow || !state.sample || !!state.local;
   $("redraw").hidden = !!state.local;
   fontsReady.then(() => drawSignPreview(w));
+  renderConcepts(w);
 
   const tabs = $("versions"); tabs.replaceChildren();
   if (w.versions.length > 1) w.versions.forEach((ver, i) => {
@@ -532,7 +552,7 @@ $("stop").onclick = () => state.controller && state.controller.abort();
 $("thread").onchange = () => { state.threadId = $("thread").value || null; renderThreads(); };
 $("whichClosest").onchange = () => saveWork({ which: "closest" }, { now: false });
 $("whichNatural").onchange = () => saveWork({ which: "natural" }, { now: false });
-$("redraw").onclick = () => { const w = work(); if (w) drawFor(w.id, w.versions[w.vi]); };
+$("redraw").onclick = () => { const w = work(); if (w) drawFor(w.id, w.versions[w.vi], w.drawing); };
 $("clarifyOpen").onclick = () => { $("clarify").hidden = !$("clarify").hidden; if (!$("clarify").hidden) $("clarifyText").focus(); };
 $("clarify").onsubmit = (ev) => { ev.preventDefault(); refine($("clarifyText").value, true); };
 $("refine").onsubmit = (ev) => { ev.preventDefault(); refine($("refineText").value); };
