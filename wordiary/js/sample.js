@@ -5,7 +5,7 @@ import { defaultPicks } from "./cardmodel.js";
 import { cleanArt } from "./draw.js";
 import { GLYPHS } from "./glyphs.js";
 
-const glyph = (name) => cleanArt(GLYPHS.find((g) => g.name === name).shapes, 10);
+const glyph = (i) => cleanArt(GLYPHS[i].shapes, 10);
 
 export const SAMPLE_SET = [
   { ko: "너 관찰력 좋다", en: "You're really observant.", icon: "eye",
@@ -21,6 +21,9 @@ const MOUNTAIN = [["M22 152 Q58 70 96 112 Q126 58 178 152", "s"],
       ["M138 58 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 Z", "d"],
 ];
 
+const EYE = [["M30 112 Q100 56 170 112 Q100 160 30 112 Z", "s"], ["M88 110 a12 12 0 1 0 24 0 a12 12 0 1 0 -24 0 Z", "d"], ["M40 172 Q80 140 112 158 Q140 128 170 170", "s"]];
+const LEAF = [["M54 150 Q50 64 150 50 Q154 140 54 150 Z", "d"], ["M36 172 L118 86", "s"]];
+
 const ex = EXAMPLES[1];
 const version = { ...cleanCorrection(ex.reply, ex.input), instruction: "" };
 export const SAMPLE_WORK = {
@@ -29,16 +32,12 @@ export const SAMPLE_WORK = {
   drawing: {
     pick: 0,
     options: [
-      { concept: "산 능선과 떨어지는 잎", art: MOUNTAIN },
-      { concept: "그릇에서 떠오르는 해", art: glyph("nostalgia") },
-      { concept: "점으로 된 밝은 해", art: glyph("light") },
-      { concept: "잔잔한 물결", art: glyph("peace") },
+      { concept: "북한산 능선과 단풍잎", from: "Bukhansan, autumn", art: MOUNTAIN },
+      { concept: "학교 앞 풍경을 보는 눈", from: "the view right in front of my uni", art: EYE },
+      { concept: "가을 단풍잎 한 장", from: "autumn", art: LEAF },
+      { concept: "산 하나만 크게", from: "Bukhansan", art: glyph(0).slice(0, 1) },
     ],
     signage: MOUNTAIN,
-    icons: {
-      "beautiful scenery": [["M24 140 Q60 70 98 108 Q128 62 176 140", "s"]],
-      "I especially love how it looks in autumn": [["M60 150 Q60 60 150 50 Q150 140 60 150 Z", "d"], ["M40 170 L110 96", "s"]],
-    },
   },
   card: null, usedIn: [],
 };

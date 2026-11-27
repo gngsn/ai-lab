@@ -146,11 +146,11 @@ async function refine(instruction, clarify = false) {
   } finally { setBusy(false); setStatus(""); }
 }
 
-/* drawing: the sign for the sentence plus small icons for the expression points; one retry, then the default icon stays */
+/* drawing: four signage concepts for the sentence; one retry, then the default icon stays */
 async function requestDrawing(input) {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const out = cleanDrawing(await state.sample.json(buildDrawPrompt(input), { cache: false }), input.words);
+      const out = cleanDrawing(await state.sample.json(buildDrawPrompt(input), { cache: false }));
       if (out.signage) return out;
     } catch (e) {
       if (e && (e.code === "not_granted" || e.code === "rate_limited")) throw e;
@@ -158,14 +158,14 @@ async function requestDrawing(input) {
   }
   return null;
 }
-// draws four concepts; a redraw passes the concepts already shown so Claude tries other ideas, and keeps icons it did not redraw
+// draws four concepts; a redraw passes the concepts already shown so Claude draws other things from the sentence
 async function drawFor(id, version, previous = null) {
   if (!state.sample || !state.db || state.drawing.has(id)) return;
   state.drawing.add(id); renderWork();
   try {
     const avoid = ((previous && previous.options) || []).map((o) => o.concept).filter(Boolean);
-    const out = await requestDrawing({ sentence: sentenceOf(version, version.recommend), meaning: version.meaningKo, scene: previous ? "" : version.scene, words: version.points.map((p) => p.en), avoid });
-    if (out) await state.db.collection("entries").doc(id).update({ drawing: { ...out, icons: { ...((previous && previous.icons) || {}), ...out.icons } } });
+    const out = await requestDrawing({ sentence: sentenceOf(version, version.recommend), meaning: version.meaningKo, scene: previous ? "" : version.scene, avoid });
+    if (out) await state.db.collection("entries").doc(id).update({ drawing: out });
     else if (state.workId === id) setWorkStatus("그림을 그리지 못해서 기본 아이콘을 넣었어요. 다시 그리기를 눌러 보세요.", true);
   } catch (e) {
     if (state.workId === id) setWorkStatus(e && e.code === "rate_limited" ? "요청이 많아 그림을 못 그렸어요. 잠시 후 다시 그리기를 눌러 주세요." : "그림을 그리지 못했어요.", true);
@@ -176,7 +176,7 @@ async function drawLegacy(e) {
   if (!state.sample || !state.db || state.drawing.has(e.id)) return;
   state.drawing.add(e.id); renderEntries();
   try {
-    const out = await requestDrawing({ sentence: e.card.en, meaning: e.card.ko, words: [] });
+    const out = await requestDrawing({ sentence: e.card.en, meaning: e.card.ko });
     if (out) await state.db.collection("entries").doc(e.id).update({ card: { ...e.card, sign: { art: out.signage } } });
     else setStatus("그림을 그리지 못했어요. 다시 시도해 주세요.", true);
   } catch (err) { setStatus("그림을 그리지 못했어요. 다시 시도해 주세요.", true); }
@@ -202,15 +202,7 @@ function saveWork(patch, { now = true } = {}) {
   return Promise.resolve();
 }
 
-function smallArt(art) {
-  const cv = el("canvas", { width: 80, height: 80, "aria-hidden": "true" });
-  const ctx = cv.getContext("2d");
-  ctx.fillStyle = COL.mint; ctx.fillRect(0, 0, 80, 80);
-  drawArt(ctx, art, 8, 8, 64, 14);
-  return cv;
-}
-
-function pickRow(kind, i, item, checked, art) {
+function pickRow(kind, i, item, checked) {
   const id = `pick-${kind}-${i}`;
   const box = el("input", { type: "checkbox", id });
   box.checked = !!checked;
@@ -220,7 +212,7 @@ function pickRow(kind, i, item, checked, art) {
     saveWork({ picks, breakAt: 0 }, { now: false });
   };
   const text = el("span", {}, el("span", { class: "en", text: item.en }), item.ko ? el("span", { class: "ko", text: item.ko }) : null, item.note ? el("span", { class: "why", text: item.note }) : null);
-  return el("li", {}, el("label", { for: id }, box, art ? smallArt(art) : el("span", { class: "noicon" }), text));
+  return el("li", {}, el("label", { for: id }, box, text));
 }
 
 function drawSignPreview(w) {
@@ -241,7 +233,7 @@ function renderConcepts(w) {
     const b = el("button", { type: "button", class: "concept", role: "radio", "aria-checked": i === pick ? "true" : "false", "aria-label": `컨셉 ${i + 1}${o.concept ? ": " + o.concept : ""}` });
     const cv = el("canvas", { width: 120, height: 120, "aria-hidden": "true" });
     drawArt(cv.getContext("2d"), o.art, 6, 6, 108, 13);
-    b.append(cv, el("span", { text: o.concept || `컨셉 ${i + 1}` }));
+    b.append(cv, el("span", { text: o.concept || `컨셉 ${i + 1}` }), o.from ? el("small", { text: `“${o.from}”` }) : null);
     b.onclick = () => saveWork({ drawing: { ...w.drawing, pick: i, signage: o.art } });
     return b;
   }));
@@ -285,9 +277,8 @@ function renderWork() {
   $("rAssumed").textContent = v.assumed ? "이렇게 이해했어: " + v.assumed : "";
   $("clarifyOpen").hidden = !!state.local;
 
-  const icons = (w.drawing && w.drawing.icons) || {};
   $("pointsWrap").hidden = !v.points.length;
-  $("rPoints").replaceChildren(...v.points.map((p, i) => pickRow("points", i, p, w.picks.points[i], icons[p.en])));
+  $("rPoints").replaceChildren(...v.points.map((p, i) => pickRow("points", i, p, w.picks.points[i])));
   $("altsWrap").hidden = !v.alternatives.length;
   $("rAlts").replaceChildren(...v.alternatives.map((a, i) => pickRow("alternatives", i, a, w.picks.alternatives[i])));
   $("bonusWrap").hidden = !v.bonus;

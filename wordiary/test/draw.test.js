@@ -42,37 +42,37 @@ test("artOf accepts drawings and icon names, else the chat bubble", () => {
   assert.equal(artOf(null), ICONS.chat);
 });
 
-test("cleanDrawing keeps up to four valid concepts and picks the first", () => {
-  const ok = (c) => ({ concept: `  ${c}  `, shapes: [{ c: [100, 100, 30], m: "d" }] });
-  const raw = {
-    concepts: [ok("나선"), { concept: "broken", shapes: [{ d: "bad" }] }, ok("물결"), ok("해"), ok("눈"), ok("다섯째")],
-    icons: { "brings back": [{ d: "M20 20 L180 180" }], other: [{ d: "M20 20 L30 30" }], vivid: [{ d: "bad" }] },
-  };
-  const out = cleanDrawing(raw, ["brings back", "vivid"]);
+test("cleanDrawing keeps up to four valid concepts with where they come from, and picks the first", () => {
+  const ok = (c) => ({ from: ` ${c} words `, concept: `  ${c}  `, shapes: [{ c: [100, 100, 30], m: "d" }] });
+  const raw = { concepts: [ok("나선"), { concept: "broken", shapes: [{ d: "bad" }] }, ok("물결"), ok("해"), ok("눈"), ok("다섯째")], icons: { x: [] } };
+  const out = cleanDrawing(raw);
   assert.deepEqual(out.options.map((o) => o.concept), ["나선", "물결", "해", "눈"]);
+  assert.equal(out.options[0].from, "나선 words");
   assert.equal(out.pick, 0);
   assert.equal(out.signage, out.options[0].art);
-  assert.deepEqual(Object.keys(out.icons), ["brings back"]);
-  assert.equal(cleanDrawing({ concepts: [{ shapes: Array(14).fill({ c: [100, 100, 20] }) }] }, []).signage.length, 10);
-  assert.deepEqual(cleanDrawing(null, ["x"]), { options: [], pick: 0, signage: null, icons: {} });
+  assert.equal("icons" in out, false, "expression points no longer get icons");
+  assert.equal(cleanDrawing({ concepts: [{ shapes: Array(14).fill({ c: [100, 100, 20] }) }] }).signage.length, 10);
+  assert.deepEqual(cleanDrawing(null), { options: [], pick: 0, signage: null });
 });
 
 test("a single old-style signage reply becomes one concept", () => {
-  const out = cleanDrawing({ signage: [{ c: [100, 100, 30] }] }, []);
+  const out = cleanDrawing({ signage: [{ c: [100, 100, 30] }] });
   assert.equal(out.options.length, 1);
   assert.equal(out.options[0].concept, "");
 });
 
 test("the prompt asks for four concepts and passes concepts to avoid", async () => {
   const { buildDrawPrompt } = await import("../js/ai.js");
-  const p = buildDrawPrompt({ sentence: "Hi", words: [], avoid: ["나선 하나와 점"] });
-  assert.match(p, /Draw 4 different concepts/);
+  const p = buildDrawPrompt({ sentence: "Hi", avoid: ["나선 하나와 점"] });
+  assert.match(p, /Now the sentence: "Hi"/);
+  assert.match(p, /do not reuse these drawings/);
+  assert.ok(!/overlook/.test(p), "the user's own sentence is not an example in the prompt");
   assert.match(p, /"나선 하나와 점"/);
-  assert.equal((p.match(/"concept":/g) || []).length, 4);
-  assert.ok(!/Already shown/.test(buildDrawPrompt({ sentence: "Hi", words: [] })));
+  assert.equal((p.split("Reply with ONLY this JSON:")[1].match(/"concept":/g) || []).length, 4);
+  assert.ok(!/Already shown/.test(buildDrawPrompt({ sentence: "Hi" })));
 });
 
 test("every style example in the drawing prompt passes validation untouched", async () => {
   const { GLYPHS } = await import("../js/glyphs.js");
-  for (const g of GLYPHS) assert.equal(cleanArt(g.shapes, 10).length, g.shapes.length, g.name);
+  for (const g of GLYPHS) assert.equal(cleanArt(g.shapes, 10).length, g.shapes.length, g.concept);
 });

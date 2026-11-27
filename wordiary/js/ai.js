@@ -1,51 +1,49 @@
 import { cleanArt } from "./draw.js";
 import { GLYPHS, glyphJSON } from "./glyphs.js";
 
-/* ---------------- drawings: a symbol for the whole sentence (signage), plus a small symbol per key expression ---------------- */
-const DRAW_EXAMPLES = GLYPHS.map((g) => `Example "${g.name}" (${g.meaning}): ${glyphJSON(g)}`).join("\n");
+/* ---------------- drawing: four concepts for the signage, each drawn from words in the sentence ---------------- */
+const DRAW_EXAMPLES = GLYPHS.map((g) => `Sentence: ${JSON.stringify(g.sentence)}\nOne concept: ${glyphJSON(g)}`).join("\n\n");
 
 export const CONCEPTS = 4;
 
-export function buildDrawPrompt({ sentence, meaning, scene, words, avoid }) {
-  const list = (words || []).slice(0, 5);
-  return `You draw small symbols for an English-expression card, in the style of hand-painted symbol sets (wellness glyphs, boho icons, ink doodles).
-Style:
-- One ink colour only. Bold brush strokes and solid shapes; no outlines filled with another colour.
-- Symbolic, not literal: one simple object or sign stands for the feeling (a spiral for thinking, waves for calm, a sun of dots for a bright day, an eye with dots above it for noticing). No scenes, no backgrounds, no frames.
-- Open strokes are welcome: lines do not have to close. Small round dots are the accents.
-- Slightly organic and imperfect, like it was painted quickly with a brush.
+export function buildDrawPrompt({ sentence, meaning, scene, avoid }) {
+  return `You draw the picture for an English-expression card. The picture must clearly belong to THIS sentence: someone who reads the sentence should see at once why this picture goes with it.
+
+How to choose what to draw:
+1. Find the concrete things in the sentence: objects, places, people, actions (for "I spilled coffee on my laptop this morning": a coffee cup, a splash, a laptop, a rising sun for the morning).
+2. For each concept, pick a different word or phrase from the sentence ("from") and draw that thing itself, as literally as a few strokes allow.
+3. Only when the sentence has nothing concrete, draw the main action or a familiar sign for it. Never fall back to a generic symbol (sparkles, a sun, a heart, a flower) unless the sentence talks about it.
+4. Check each concept: does it show something that is actually in the sentence? If not, replace it.
+
+Style (keep it, but the subject comes from the sentence):
+- One ink colour. Bold brush strokes and solid shapes, small round dots as accents. No outlines filled with another colour.
+- Very simple, like a hand-painted icon: 1 to 4 strokes or solid shapes plus up to 6 dots. No background, no frame, no scene around it.
+- Never draw text: no letters, words, numbers or labels anywhere.
+- The four concepts must show different things from the sentence, not the same drawing redrawn.
 
 Canvas: 200 x 200. Keep every coordinate between 10 and 190.
 Each shape is one of:
   {"d": "<path>", "m": "<mode>"}   path uses ONLY absolute commands M L Q C Z (uppercase), numbers separated by spaces
   {"c": [cx, cy, r], "m": "<mode>"}  a circle
   {"e": [cx, cy, rx, ry], "m": "<mode>"}  an ellipse
-Modes: "s" = a brush stroke along the path, "d" = a solid ink shape (dots, filled bowls, leaves, half suns).
-Draw ${CONCEPTS} different concepts for the signage: each is a different idea or symbol for the same feeling (not the same symbol redrawn). Each concept: 1 to 4 strokes or solid shapes plus up to 6 small dots, as simple as the examples. Each small icon: 1 to 3 shapes plus up to 3 dots.
-Never draw text: no letters, words, numbers or labels anywhere.
+Modes: "s" = a brush stroke along the path, "d" = a solid ink shape.
 
+Examples of choosing from the sentence (for the style and the reasoning only; do not reuse these drawings):
 ${DRAW_EXAMPLES}
 
-The sentence: "${sentence}"
-${meaning ? `What it means (Korean): ${meaning}\n` : ""}${scene ? `One possible symbol: ${scene}\n` : ""}${avoid && avoid.length ? `Already shown to the user, so use other ideas: ${avoid.map((a) => `"${a}"`).join(", ")}\n` : ""}Small icons are needed for: ${list.length ? list.map((w) => `"${w}"`).join(", ") : "(none)"}
-
+Now the sentence: ${JSON.stringify(sentence)}
+${meaning ? `What it means (Korean): ${meaning}\n` : ""}${scene ? `A concrete thing from it that could be drawn: ${scene}\n` : ""}${avoid && avoid.length ? `Already shown to the user, so draw other things from the sentence: ${avoid.map((a) => JSON.stringify(a)).join(", ")}\n` : ""}
 Reply with ONLY this JSON:
-{"concepts": [${Array.from({ length: CONCEPTS }, () => `{"concept": "그림 아이디어를 짧은 한국어로 (예: 나선 하나와 점)", "shapes": [shapes]}`).join(", ")}], "icons": {${list.map((w) => `"${w}": [shapes]`).join(", ")}}}`;
+{"concepts": [${Array.from({ length: CONCEPTS }, () => `{"from": "the words in the sentence this shows", "concept": "무엇을 그렸는지 짧은 한국어로", "shapes": [shapes]}`).join(", ")}]}`;
 }
 
 // options: up to four signage concepts that survived validation; signage is the picked one (the first by default)
-export function cleanDrawing(raw, words) {
+export function cleanDrawing(raw) {
   const list = Array.isArray(raw && raw.concepts) ? raw.concepts : (raw && raw.signage ? [{ concept: "", shapes: raw.signage }] : []);
+  const text = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n).trim();
   const options = list.slice(0, CONCEPTS * 2).map((c) => {
     const art = cleanArt(c && c.shapes, 10);
-    return art ? { concept: String((c && c.concept) || "").replace(/\s+/g, " ").trim().slice(0, 30), art } : null;
+    return art ? { concept: text(c.concept, 30), from: text(c.from, 60), art } : null;
   }).filter(Boolean).slice(0, CONCEPTS);
-  const signage = options.length ? options[0].art : null;
-  const icons = {};
-  const src = (raw && typeof raw.icons === "object" && raw.icons) || {};
-  for (const w of (words || []).slice(0, 5)) {
-    const art = cleanArt(src[w], 6);
-    if (art) icons[w] = art;
-  }
-  return { options, pick: 0, signage, icons };
+  return { options, pick: 0, signage: options.length ? options[0].art : null };
 }

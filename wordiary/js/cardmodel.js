@@ -46,9 +46,8 @@ export function pagesOf(raw) {
 // builds the card from what the user checked on the result screen
 export function cardFromPicks({ version, which, picks, drawing }) {
   const en = which === "natural" && version.natural ? version.natural : version.closest;
-  const icons = (drawing && drawing.icons) || {};
   const sections = [];
-  const points = version.points.filter((_, i) => picks.points?.[i]).map((p) => ({ t: p.en, d: p.ko, ...(icons[p.en] ? { art: icons[p.en] } : {}) }));
+  const points = version.points.filter((_, i) => picks.points?.[i]).map((p) => ({ t: p.en, d: p.ko }));
   const alts = version.alternatives.filter((_, i) => picks.alternatives?.[i]).map((a) => ({ t: a.en, d: a.ko }));
   const other = which === "natural" ? version.closest : version.natural;
   if (picks.other && other) alts.unshift({ t: other, d: "" });
