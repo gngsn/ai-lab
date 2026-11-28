@@ -53,7 +53,9 @@ export function cardFromPicks({ version, which, picks, drawing }) {
   if (picks.other && other) alts.unshift({ t: other, d: "" });
   if (points.length) sections.push({ type: "point", items: points });
   if (alts.length) sections.push({ type: "alt", items: alts });
-  if (picks.bonus && version.bonus) sections.push({ type: "bonus", items: [{ t: version.bonus.en, d: version.bonus.ko }] });
+  const bonusPicks = picksOf(picks, "bonus", bonusesOf(version).length);
+  const bonuses = bonusesOf(version).filter((_, i) => bonusPicks[i]).map((b) => ({ t: b.en, d: b.ko }));
+  if (bonuses.length) sections.push({ type: "bonus", items: bonuses });
   return {
     v: 2,
     ko: s(version.meaningKo, 120),
@@ -69,7 +71,56 @@ export function defaultPicks(version) {
   return {
     points: version.points.map((_, i) => i < 3),
     alternatives: version.alternatives.map(() => false),
-    bonus: !!version.bonus,
+    bonus: bonusesOf(version).map(() => true),
     other: false,
   };
+}
+
+/* ---------- items the user adds to a correction ("mine": true) ---------- */
+export const KINDS = ["points", "alternatives", "bonus"];
+
+// the bonus used to be one object; it is a list now, so read both
+export function bonusesOf(version) {
+  if (Array.isArray(version.bonus)) return version.bonus;
+  return version.bonus ? [version.bonus] : [];
+}
+export function itemsOf(version, kind) {
+  return kind === "bonus" ? bonusesOf(version) : version[kind] || [];
+}
+// checkbox states for a list; old picks stored the bonus as one boolean
+export function picksOf(picks, kind, n) {
+  const p = picks && picks[kind];
+  if (Array.isArray(p)) return p;
+  return Array.from({ length: n }, () => !!p);
+}
+
+// returns a new version and picks with the item added (and checked)
+export function addItem(version, picks, kind, { en, ko }) {
+  const item = { en: String(en || "").trim().slice(0, 120), ko: String(ko || "").trim().slice(0, 120), mine: true };
+  if (!item.en || !KINDS.includes(kind)) return null;
+  const list = [...itemsOf(version, kind), item];
+  const checks = [...picksOf(picks, kind, list.length - 1), true];
+  return { version: { ...version, [kind]: list }, picks: { ...picks, [kind]: checks } };
+}
+
+export function removeItem(version, picks, kind, i) {
+  const list = itemsOf(version, kind).filter((_, j) => j !== i);
+  const checks = picksOf(picks, kind, list.length + 1).filter((_, j) => j !== i);
+  return { version: { ...version, [kind]: list }, picks: { ...picks, [kind]: checks } };
+}
+
+// after a refine, the user's own items move to the new version (checked as before)
+export function carryMine(from, fromPicks, to, toPicks) {
+  let version = to, picks = toPicks;
+  for (const kind of KINDS) {
+    const checks = picksOf(fromPicks, kind, itemsOf(from, kind).length);
+    itemsOf(from, kind).forEach((it, i) => {
+      if (!it.mine) return;
+      const next = addItem(version, picks, kind, it);
+      if (!next) return;
+      version = next.version;
+      picks = { ...next.picks, [kind]: [...next.picks[kind].slice(0, -1), !!checks[i]] };
+    });
+  }
+  return { version, picks };
 }

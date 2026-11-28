@@ -3,7 +3,7 @@ import { toBlob, renderDetail, renderPage, renderSet, setPages, measureCard, F, 
 import { drawArt, COL } from "./draw.js";
 import { buildDrawPrompt, cleanDrawing } from "./ai.js";
 import { buildCorrectPrompt, buildRefinePrompt, cleanCorrection, sentenceOf } from "./correct.js";
-import { cardFromPicks, defaultPicks, pagesOf, itemCount, normalizeCard } from "./cardmodel.js";
+import { cardFromPicks, defaultPicks, pagesOf, itemCount, normalizeCard, itemsOf, picksOf, addItem, removeItem, carryMine, KINDS } from "./cardmodel.js";
 import { SAMPLE_SET, SAMPLE_WORK } from "./sample.js";
 
 const use = (name) => (window.claude && window.claude.use) ? window.claude.use(name) : Promise.resolve(null);
@@ -136,9 +136,10 @@ async function refine(instruction, clarify = false) {
     const current = { ...w.versions[w.vi] }; delete current.instruction;
     const request = clarify ? `What I actually meant: ${instruction}. Redo the whole reply for that meaning.` : instruction;
     const raw = await state.sample.json(buildRefinePrompt({ text: w.input, context: contextFor(w.threadId, w.createdAt), current, instruction: request }), { signal: state.controller.signal, cache: false });
-    const version = { ...cleanCorrection(raw, w.input), instruction: (clarify ? "뜻 바로잡기: " : "") + instruction.trim().slice(0, 60) };
+    const fresh = { ...cleanCorrection(raw, w.input), instruction: (clarify ? "뜻 바로잡기: " : "") + instruction.trim().slice(0, 60) };
+    const { version, picks } = carryMine(w.versions[w.vi], w.picks, fresh, defaultPicks(fresh));
     const versions = [...w.versions, version].slice(-8);
-    await saveWork({ versions, vi: versions.length - 1, which: version.recommend, picks: defaultPicks(version), breakAt: 0 });
+    await saveWork({ versions, vi: versions.length - 1, which: version.recommend, picks, breakAt: 0 });
     $("refineText").value = ""; $("clarifyText").value = ""; $("clarify").hidden = true;
     setWorkStatus("");
   } catch (e) {
@@ -209,12 +210,54 @@ function pickRow(kind, i, item, checked) {
   const box = el("input", { type: "checkbox", id });
   box.checked = !!checked;
   box.onchange = () => {
-    const w = work(); const picks = structuredClone(w.picks);
-    if (kind === "bonus") picks.bonus = box.checked; else picks[kind][i] = box.checked;
+    const w = work(); const v = w.versions[w.vi];
+    const picks = { ...structuredClone(w.picks), [kind]: [...picksOf(w.picks, kind, itemsOf(v, kind).length)] };
+    picks[kind][i] = box.checked;
     saveWork({ picks, breakAt: 0 }, { now: false });
   };
-  const text = el("span", {}, el("span", { class: "en", text: item.en }), item.ko ? el("span", { class: "ko", text: item.ko }) : null, item.note ? el("span", { class: "why", text: item.note }) : null);
-  return el("li", {}, el("label", { for: id }, box, text));
+  const text = el("span", {},
+    el("span", { class: "en", text: item.en }, item.mine ? el("span", { class: "mine-tag", text: "내가 추가" }) : null),
+    item.ko ? el("span", { class: "ko", text: item.ko }) : null,
+    item.note ? el("span", { class: "why", text: item.note }) : null);
+  const li = el("li", {}, el("label", { for: id }, box, text));
+  if (item.mine) {
+    li.append(el("button", { type: "button", class: "link danger mine-del", text: "삭제", "aria-label": `${item.en} 삭제`, onclick: () => {
+      const w = work(); const next = removeItem(w.versions[w.vi], w.picks, kind, i);
+      saveWork({ versions: w.versions.map((v, j) => (j === w.vi ? next.version : v)), picks: next.picks, breakAt: 0 });
+    } }));
+  }
+  return li;
+}
+
+// "+ 직접 추가" under each list opens a two-field form; the new item goes into the current version, checked
+const KIND_NAME = { points: "표현 포인트", alternatives: "다른 표현", bonus: "유익한 표현" };
+function renderAddSlots() {
+  document.querySelectorAll(".add-slot").forEach((slot) => {
+    const kind = slot.dataset.kind;
+    if (slot.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;   // the user is typing in it
+    if (slot.dataset.open !== "1") {
+      slot.replaceChildren(el("button", { type: "button", class: "link", text: `+ ${KIND_NAME[kind]} 직접 추가`, onclick: () => {
+        slot.dataset.open = "1"; renderAddSlots(); const f = document.getElementById(`add-${kind}-en`); if (f) f.focus();
+      } }));
+      return;
+    }
+    const en = el("input", { id: `add-${kind}-en`, autocomplete: "off", placeholder: kind === "points" ? "예) bring back memories" : kind === "alternatives" ? "예) It takes me back!" : "예) a trip down memory lane" });
+    const ko = el("input", { id: `add-${kind}-ko`, autocomplete: "off", placeholder: "한국어 뜻 (선택)" });
+    const form = el("form", { class: "add-form" },
+      el("label", { for: en.id, text: "표현" }), en,
+      el("label", { for: ko.id, text: "뜻" }), ko,
+      el("div", { class: "row" }, el("button", { type: "submit", class: "btn small", text: "추가" }),
+        el("button", { type: "button", class: "link", text: "취소", onclick: () => { slot.dataset.open = ""; renderAddSlots(); } })));
+    form.onsubmit = (ev) => {
+      ev.preventDefault();
+      const w = work(); if (!w) return;
+      const next = addItem(w.versions[w.vi], w.picks, kind, { en: en.value, ko: ko.value });
+      if (!next) { en.focus(); return; }
+      slot.dataset.open = "";
+      saveWork({ versions: w.versions.map((v, j) => (j === w.vi ? next.version : v)), picks: next.picks, breakAt: 0 });
+    };
+    slot.replaceChildren(form);
+  });
 }
 
 function drawSignPreview(w) {
@@ -282,12 +325,12 @@ function renderWork() {
   $("rAssumed").textContent = v.assumed ? "이렇게 이해했어: " + v.assumed : "";
   $("clarifyOpen").hidden = !!state.local;
 
-  $("pointsWrap").hidden = !v.points.length;
-  $("rPoints").replaceChildren(...v.points.map((p, i) => pickRow("points", i, p, w.picks.points[i])));
-  $("altsWrap").hidden = !v.alternatives.length;
-  $("rAlts").replaceChildren(...v.alternatives.map((a, i) => pickRow("alternatives", i, a, w.picks.alternatives[i])));
-  $("bonusWrap").hidden = !v.bonus;
-  $("rBonus").replaceChildren(...(v.bonus ? [pickRow("bonus", 0, v.bonus, w.picks.bonus)] : []));
+  const rows = (kind) => { const list = itemsOf(v, kind); const checks = picksOf(w.picks, kind, list.length); return list.map((it, i) => pickRow(kind, i, it, checks[i])); };
+  $("rPoints").replaceChildren(...rows("points"));
+  $("rAlts").replaceChildren(...rows("alternatives"));
+  $("rBonus").replaceChildren(...rows("bonus"));
+  document.querySelectorAll(".add-slot").forEach((s) => { s.hidden = !!state.local; });
+  renderAddSlots();
   $("rRecommend").textContent = v.recommendWhy;
 
   $("refine").hidden = !!state.local;
