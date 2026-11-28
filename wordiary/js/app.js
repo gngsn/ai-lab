@@ -188,10 +188,10 @@ async function drawLegacy(e) {
 /* ---------------- workspace ---------------- */
 let saveTimer = null, pending = {};
 // applies the change right away and writes it once the user pauses
-function saveWork(patch, { now = true } = {}) {
+function saveWork(patch, { now = true, render = true } = {}) {
   const w = work(); if (!w) return Promise.resolve();
   Object.assign(w, patch);
-  renderWork();
+  if (render) renderWork(); else renderPreview();
   if (state.local || !state.db) return Promise.resolve();
   Object.assign(pending, patch);
   clearTimeout(saveTimer);
@@ -293,12 +293,24 @@ function renderWork() {
   $("refine").hidden = !!state.local;
   $("refineBtn").disabled = state.busy || !state.sample;
   $("makeCard").textContent = w.status === "card" ? "카드 고치기" : "카드 만들기";
+  $("editToggle").textContent = editing() ? "고치기 닫기" : "직접 고치기";
+  $("saveVersion").hidden = !w.custom || !!state.local;
+  $("resetCustom").hidden = !w.custom;
+  $("previewNote").textContent = w.custom ? "직접 고친 카드예요. 위의 체크와 문장 선택은 '체크 기준으로 되돌리기'를 누르면 다시 반영돼요." : "체크한 항목만 카드에 들어가요.";
+  renderEditor(w);
+  renderCardVersions(w);
   $("makeCard").disabled = !!state.local || !state.db;
   renderPreview();
   renderDrafts();
 }
 
+// the card on screen: the user's own edit when there is one, otherwise built from the checked items
 function currentCard(w) {
+  if (w.custom) {
+    const card = { ...w.custom, sign: w.drawing && w.drawing.signage ? { art: w.drawing.signage } : w.custom.sign || null };
+    if (w.breakAt) card.breakAt = w.breakAt; else delete card.breakAt;
+    return card;
+  }
   const v = w.versions[w.vi] || w.versions[0];
   const card = cardFromPicks({ version: v, which: w.which, picks: w.picks, drawing: w.drawing });
   if (w.breakAt) card.breakAt = w.breakAt;
@@ -328,6 +340,67 @@ function renderPreview() {
     previewUrls = blobs.map((b) => URL.createObjectURL(b));
     $("preview").replaceChildren(...previewUrls.map((u, i) => el("img", { src: u, alt: `카드 미리보기${blobs.length > 1 ? ` ${i + 1}/${blobs.length}` : ""}: ${card.en}` })));
   }, 120);
+}
+
+/* ---------------- editing the card by hand ---------------- */
+const SECTION_NAME = { point: "표현 포인트", alt: "다른 표현", bonus: "덤" };
+const editing = () => !$("cardEdit").hidden;
+
+// rebuilt only when it opens or its shape changes, never while the user is typing in it
+function renderEditor(w) {
+  const box = $("cardEdit");
+  if (!editing() || !w.custom) { box.replaceChildren(); return; }
+  if (box.contains(document.activeElement) && box.dataset.for === w.id) return;
+  box.dataset.for = w.id;
+  const c = w.custom;
+  const update = () => saveWork({ custom: c }, { now: false, render: false });
+  const field = (id, label, value, onInput, multi = false) => {
+    const input = el(multi ? "textarea" : "input", { id, rows: multi ? 2 : undefined });
+    input.value = value || "";
+    input.oninput = () => { onInput(input.value); update(); };
+    return el("label", { class: "field", for: id }, el("span", { text: label }), input);
+  };
+  const kids = [
+    field("ce-ko", "맨 위 한국어 문장", c.ko, (v) => (c.ko = v)),
+    field("ce-en", "가운데 영어 문장", c.en, (v) => (c.en = v), true),
+  ];
+  for (const type of ["point", "alt", "bonus"]) {
+    let sec = c.sections.find((s) => s.type === type);
+    const group = el("div", { class: "ce-group" }, el("h4", { text: SECTION_NAME[type] }));
+    (sec ? sec.items : []).forEach((it, i) => {
+      const del = el("button", { type: "button", class: "link danger", text: "빼기", "aria-label": `${SECTION_NAME[type]} ${i + 1} 빼기` });
+      del.onclick = () => {
+        sec.items.splice(i, 1);
+        if (!sec.items.length) c.sections = c.sections.filter((s) => s !== sec);
+        box.dataset.for = ""; saveWork({ custom: c, breakAt: 0 }, { now: false });
+      };
+      group.append(el("div", { class: "ce-item" },
+        field(`ce-${type}-${i}-t`, "표현", it.t, (v) => (it.t = v)),
+        field(`ce-${type}-${i}-d`, "뜻", it.d, (v) => (it.d = v)),
+        del));
+    });
+    const add = el("button", { type: "button", class: "link", text: `+ ${SECTION_NAME[type]} 추가` });
+    add.onclick = () => {
+      if (!sec) { sec = { type, items: [] }; c.sections.push(sec); c.sections.sort((a, b) => ["point", "alt", "bonus"].indexOf(a.type) - ["point", "alt", "bonus"].indexOf(b.type)); }
+      sec.items.push({ t: "", d: "" });
+      box.dataset.for = ""; saveWork({ custom: c, breakAt: 0 }, { now: false });
+      setTimeout(() => { const n = document.getElementById(`ce-${type}-${sec.items.length - 1}-t`); if (n) n.focus(); }, 0);
+    };
+    group.append(add);
+    kids.push(group);
+  }
+  box.replaceChildren(...kids);
+}
+
+function renderCardVersions(w) {
+  const list = Array.isArray(w.cardVersions) ? w.cardVersions : [];
+  $("cardVersions").hidden = !list.length;
+  $("cardVersionList").replaceChildren(...list.map((v, i) => {
+    const d = new Date(v.savedAt);
+    const b = el("button", { type: "button", text: `버전 ${i + 1} · ${d.getMonth() + 1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}` });
+    b.onclick = () => { $("cardEdit").hidden = false; $("cardEdit").dataset.for = ""; saveWork({ custom: structuredClone(v.card), breakAt: v.card.breakAt || 0 }); };
+    return b;
+  }));
 }
 
 async function makeCard() {
@@ -564,7 +637,25 @@ $("splitToggle").onclick = () => {
 };
 $("splitAt").oninput = () => saveWork({ breakAt: Number($("splitAt").value) }, { now: false });
 $("makeCard").onclick = makeCard;
-$("closeWork").onclick = () => { state.workId = null; state.local = null; renderWork(); };
+$("editToggle").onclick = () => {
+  const w = work(); if (!w) return;
+  const open = !editing();
+  $("cardEdit").hidden = !open; $("cardEdit").dataset.for = "";
+  if (open && !w.custom) {
+    const card = currentCard(w); delete card.breakAt;
+    saveWork({ custom: card });
+  } else renderWork();
+  if (open) setTimeout(() => $("ce-ko") && $("ce-ko").focus(), 0);
+};
+$("resetCustom").onclick = () => { $("cardEdit").hidden = true; saveWork({ custom: null, breakAt: 0 }); };
+$("saveVersion").onclick = async () => {
+  const w = work(); if (!w || !w.custom) return;
+  const list = [...(Array.isArray(w.cardVersions) ? w.cardVersions : []), { savedAt: Date.now(), card: currentCard(w) }].slice(-10);
+  await saveWork({ cardVersions: list });
+  setWorkStatus(`버전 ${list.length}로 저장했어요.`);
+  setTimeout(() => setWorkStatus(""), 2500);
+};
+$("closeWork").onclick = () => { state.workId = null; state.local = null; $("cardEdit").hidden = true; renderWork(); };
 $("copy").onclick = () => {
   const w = work(); if (!w) return;
   const t = sentOf(w);

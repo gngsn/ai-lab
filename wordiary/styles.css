@@ -209,3 +209,17 @@ select, .work input:not([type]), .work input[type="text"] {
 .hint input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 9px 10px; border-radius: 10px; border: 2px solid var(--on-mint); background: #F7FBF8; color: #1E2622; }
 .hint .btn { background: #2E2E2E; color: #B9E2C9; flex: none; }
 .hint .note { color: #3F4C45; font-size: 13px; }
+
+/* editing the card by hand */
+.edit-row { gap: 8px; }
+.card-edit { display: flex; flex-direction: column; gap: 12px; background: var(--bg); border-radius: 14px; padding: 12px; }
+.card-edit .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.card-edit .field span { font-size: 13px; font-weight: 700; color: var(--muted); }
+.card-edit input, .card-edit textarea { font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); width: 100%; min-width: 0; resize: vertical; }
+.ce-group { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
+.ce-group h4 { margin: 0; font-size: 14px; font-weight: 800; }
+.ce-group > .link { align-self: flex-start; }
+.ce-item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+@media (max-width: 520px) { .ce-item { grid-template-columns: minmax(0, 1fr); } .ce-item .link { justify-self: start; } }
+.card-versions { display: flex; flex-direction: column; gap: 6px; }
+.card-versions .chips button { cursor: pointer; }

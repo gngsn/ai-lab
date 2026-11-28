@@ -114,8 +114,18 @@
 
     <div class="builder">
       <h3>카드 미리보기</h3>
-      <p class="note">체크한 항목만 카드에 들어가요.</p>
+      <p class="note" id="previewNote">체크한 항목만 카드에 들어가요.</p>
       <div class="preview" id="preview"></div>
+      <div class="row edit-row">
+        <button class="ghost small" id="editToggle" type="button">직접 고치기</button>
+        <button class="ghost small" id="saveVersion" type="button" hidden>이 버전 저장</button>
+        <button class="link" id="resetCustom" type="button" hidden>체크 기준으로 되돌리기</button>
+      </div>
+      <div class="card-edit" id="cardEdit" hidden></div>
+      <div class="card-versions" id="cardVersions" hidden>
+        <span class="kicker">저장한 버전</span>
+        <div class="chips" id="cardVersionList"></div>
+      </div>
       <div class="overflow" id="overflow" hidden>
         <p>내용이 카드 한 장에 다 들어가지 않아요. 두 장으로 나누거나 체크를 몇 개 풀어 주세요.</p>
       </div>
