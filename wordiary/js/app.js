@@ -2,7 +2,7 @@ import { fontsReady } from "./fonts.js";
 import { toBlob, renderDetail, renderPage, renderSet, setPages, measureCard, F, pad2 } from "./card.js";
 import { drawArt, COL } from "./draw.js";
 import { buildDrawPrompt, cleanDrawing } from "./ai.js";
-import { buildCorrectPrompt, buildRefinePrompt, cleanCorrection, sentenceOf } from "./correct.js";
+import { buildCorrectPrompt, buildRefinePrompt, buildImportPrompt, cleanCorrection, cleanImport, sentenceOf } from "./correct.js";
 import { cardFromPicks, defaultPicks, pagesOf, itemCount, normalizeCard, itemsOf, picksOf, addItem, removeItem, carryMine, KINDS } from "./cardmodel.js";
 import { SAMPLE_SET, SAMPLE_WORK } from "./sample.js";
 
@@ -475,6 +475,94 @@ function renderDrafts() {
   }));
 }
 
+/* ---------------- 기록: corrections already made in another AI, pasted in and tidied by Claude without re-correcting ---------------- */
+function records() {
+  return state.entries.filter((e) => e.schema === 2 && e.source === "import").sort((a, b) => b.createdAt - a.createdAt);
+}
+
+async function importRecords(ev) {
+  ev.preventDefault();
+  const text = $("importText").value.trim();
+  const st = $("importStatus");
+  if (!text || state.busy || !state.sample || !state.db) return;
+  state.busy = true; $("importBtn").disabled = true;
+  st.className = "status pulse"; st.textContent = "Claude가 정리하는 중…";
+  try {
+    const items = cleanImport(await state.sample.json(buildImportPrompt(text), { cache: false }));
+    if (!items.length) throw Object.assign(new Error("empty"), { code: "empty" });
+    const now = Date.now(), d = new Date(now);
+    const tref = state.db.collection("threads").doc();
+    await tref.set({ title: `가져온 기록 · ${d.getMonth() + 1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`, createdAt: now, updatedAt: now });
+    for (const [i, { input, version }] of items.entries()) {
+      await state.db.collection("entries").doc().set({
+        schema: 2, status: "draft", source: "import", threadId: tref.id, createdAt: now + i, input,
+        versions: [{ ...version, instruction: "" }], vi: 0, which: version.recommend, picks: defaultPicks(version), breakAt: 0,
+        drawing: null, card: null, usedIn: [],
+      });
+    }
+    $("importText").value = "";
+    st.className = "status"; st.textContent = `${items.length}개를 기록에 저장했어요.`;
+  } catch (e) {
+    st.className = "status err";
+    st.textContent = e && e.code === "empty" ? "붙여 넣은 내용에서 교정을 찾지 못했어요. 내 문장과 답이 함께 들어 있는지 확인해 주세요." : errMsg(e, "정리하지");
+  } finally { state.busy = false; $("importBtn").disabled = !state.sample || !state.db; }
+}
+
+function renderRecords() {
+  const list = records();
+  $("recordsEmpty").hidden = list.length > 0;
+  $("records").replaceChildren(...list.map((e) => {
+    const v = e.versions[e.vi] || e.versions[0];
+    return el("li", { class: "record" },
+      el("p", { class: "you", text: e.input }),
+      el("p", { class: "rec-fix", text: sentOf(e) }),
+      v.meaningKo ? el("p", { class: "note", text: v.meaningKo }) : null,
+      el("div", { class: "row" },
+        el("span", { class: "chip", text: e.status === "card" ? "카드 만듦" : "카드 전" }),
+        el("button", { type: "button", class: "link", text: "열어서 카드 만들기", onclick: () => openWork(e.id) })));
+  }));
+}
+
+/* ---------------- 이미지: every drawn concept; any of them can go onto the open correction ---------------- */
+function allImages() {
+  const out = [];
+  for (const e of state.entries) {
+    const opts = (e.drawing && e.drawing.options) || [];
+    opts.forEach((o, i) => out.push({ entry: e, option: o, index: i, picked: (e.drawing.pick || 0) === i }));
+  }
+  return out.sort((a, b) => b.entry.createdAt - a.entry.createdAt || a.index - b.index);
+}
+
+function useImage(option) {
+  const w = work(); if (!w || state.local) return;
+  const d = w.drawing || { hint: "", options: [] };
+  const options = [...(d.options || []).filter((o) => JSON.stringify(o.art) !== JSON.stringify(option.art)), { concept: option.concept, from: option.from, art: option.art }].slice(-8);
+  saveWork({ drawing: { ...d, options, pick: options.length - 1, signage: option.art } });
+  setView("correct");
+  $("work").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function renderImages() {
+  const list = allImages();
+  const w = state.local ? null : work();
+  $("imagesEmpty").hidden = list.length > 0;
+  $("imagesNote").textContent = w ? `열려 있는 교정: “${sentOf(w).slice(0, 40)}${sentOf(w).length > 40 ? "…" : ""}” 에 가져다 쓸 수 있어요.` : "지금까지 그린 그림이에요. 교정을 열어 두면 원하는 그림을 가져다 쓸 수 있어요.";
+  $("images").replaceChildren(...list.map(({ entry, option, picked }) => {
+    const cv = el("canvas", { width: 240, height: 240, "aria-hidden": "true" });
+    fontsReady.then(() => drawArt(cv.getContext("2d"), option.art, 12, 12, 216, 13));
+    const actions = el("div", { class: "row" });
+    if (w && w.id !== entry.id) actions.append(el("button", { type: "button", class: "btn small", text: "열린 교정에 쓰기", onclick: () => useImage(option) }));
+    actions.append(el("button", { type: "button", class: "link", text: "원래 교정 열기", onclick: () => openWork(entry.id) }));
+    return el("figure", { class: "image-tile" + (picked ? " picked" : "") },
+      el("div", { class: "art" }, cv),
+      el("figcaption", {},
+        el("strong", { text: option.concept || "그림" }),
+        picked ? el("span", { class: "chip", text: "카드에 쓰는 중" }) : null,
+        el("span", { class: "note", text: sentOf(entry) })),
+      actions);
+  }));
+}
+
 /* ---------------- card library ---------------- */
 // newest cards first; cards already in a card set sink below unused ones
 function library() {
@@ -484,17 +572,19 @@ function library() {
 function renderDots() {
   const n = library().length;
   $("dots").textContent = n ? String(n) : "";
-  $("tabCards").setAttribute("aria-label", `카드 ${n}장`);
+  const r = records().length, im = allImages().length;
+  $("countRecords").textContent = r ? String(r) : "";
+  $("countImages").textContent = im ? String(im) : "";
 }
 
 /* ---------------- menu: 교정 (write and fix) / 카드 (my cards and card sets), kept in the link as #correct or #cards ---------------- */
-const VIEWS = { correct: "viewCorrect", cards: "viewCards" };
+const VIEWS = { correct: "viewCorrect", records: "viewRecords", images: "viewImages", cards: "viewCards" };
 function setView(name, { push = true } = {}) {
   if (!VIEWS[name]) name = "correct";
-  for (const [key, id] of Object.entries(VIEWS)) {
-    $(id).hidden = key !== name;
-    $(key === "correct" ? "tabCorrect" : "tabCards").setAttribute("aria-selected", key === name ? "true" : "false");
-  }
+  for (const [key, id] of Object.entries(VIEWS)) $(id).hidden = key !== name;
+  document.querySelectorAll(".nav-item").forEach((b) => (b.dataset.view === name ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
+  if (name === "records") renderRecords();
+  if (name === "images") renderImages();
   if (push && location.hash !== "#" + name) {
     try { history.replaceState(null, "", "#" + name); } catch (e) { location.hash = name; }
   }
@@ -657,7 +747,8 @@ async function makeBatch(entries) {
 
 /* ---------------- boot ---------------- */
 $("composer").addEventListener("submit", ask);
-document.querySelectorAll(".tab").forEach((t) => { t.onclick = () => setView(t.dataset.view); });
+document.querySelectorAll(".nav-item").forEach((t) => { t.onclick = () => setView(t.dataset.view); });
+$("importForm").addEventListener("submit", importRecords);
 window.addEventListener("hashchange", () => setView(location.hash.slice(1), { push: false }));
 setView(location.hash.slice(1), { push: false });
 $("stop").onclick = () => state.controller && state.controller.abort();
@@ -729,6 +820,7 @@ renderWork();
 use("sample").then((s) => {
   state.sample = s;
   $("ask").disabled = !s || !state.db;
+  $("importBtn").disabled = !s || !state.db;
   if (!s) $("composerNote").textContent = "이 화면에서는 Claude를 쓸 수 없어 교정할 수 없어요. claude.ai에서 열어 주세요.";
   renderWork(); renderEntries();
 });
@@ -736,6 +828,7 @@ use("downloads").then((d) => { state.downloads = d; if (state.batches.length) re
 use("db").then((db) => {
   state.db = db;
   $("ask").disabled = !db || !state.sample;
+  $("importBtn").disabled = !db || !state.sample;
   if (!db) {
     state.local = structuredClone(SAMPLE_WORK);
     renderWork(); renderThreads();
@@ -750,6 +843,8 @@ use("db").then((db) => {
     // keep edits the user made in the last half second from being overwritten by an older snapshot
     if (local && local.id && Object.keys(pending).length) Object.assign(state.entries.find((e) => e.id === local.id) || {}, pending);
     renderEntries(); renderWork(); renderThreads();
+    if (!$("viewRecords").hidden) renderRecords();
+    if (!$("viewImages").hidden) renderImages();
   }, () => setStatus("모은 표현을 불러오지 못했어요.", true));
   db.collection("threads").onSnapshot((snap) => {
     state.threads = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));

@@ -87,7 +87,7 @@ export function cleanCorrection(raw, input) {
     const en = str(p && (p.en ?? p.t), 120);
     return en ? { en, ko: str(p.ko ?? p.d, 120) } : null;
   };
-  const bonus = pair(r.bonus);
+  const bonus = Array.isArray(r.bonus) ? list(r.bonus, 4, pair) : pair(r.bonus);
   return {
     closest,
     natural,
@@ -106,4 +106,39 @@ export function cleanCorrection(raw, input) {
 // the sentence the user picked from a version
 export function sentenceOf(version, which) {
   return (which === "natural" && version.natural) ? version.natural : version.closest;
+}
+
+/* ---------- 기록: tidy a tutoring conversation from another AI into the same shape, without correcting anything again ---------- */
+export const IMPORT_MAX_CHARS = 12000;
+
+export function buildImportPrompt(pasted) {
+  return `The user pasted an English-tutoring conversation they had with another AI. Each exchange is the user's own message (often after "Me:") and the tutor's answer (often after "Answer:"), but the labels may differ or be missing.
+
+Turn every exchange into one item. Copy what the tutor wrote; do NOT correct anything yourself and do NOT add expressions the tutor did not give.
+- input: the user's message exactly as written
+- closest: the tutor's main corrected sentence
+- natural: a second, "more natural" version if the tutor gave one, else ""
+- meaningKo: the Korean meaning if the tutor gave one; if not, write it yourself in casual Korean 반말 (the only field you may write yourself, with covered)
+- points: the tutor's explanation bullets as {"en": expression, "ko": Korean meaning, "note": the tutor's note}
+- alternatives: other ways to say it that the tutor listed, as {"en", "ko"}
+- bonus: extra words or phrases the tutor mentioned (e.g. "참고로 vivid dreams는…"), as a list of {"en", "ko"}, or []
+- recommend: "natural" if the tutor recommended the second version, else "closest"; recommendWhy: the tutor's reason, as written
+- covered: the ideas in the user's message, in Korean, a few words each
+- assumed: "", scene: ""
+Use "" or [] for anything the tutor did not give.
+
+Reply with ONLY: {"items": [ {"input": "...", "closest": "...", "natural": "...", "meaningKo": "...", "points": [], "alternatives": [], "bonus": [], "recommend": "...", "recommendWhy": "...", "covered": [], "assumed": "", "scene": ""} ]}
+
+Pasted conversation:
+"""
+${String(pasted).slice(0, IMPORT_MAX_CHARS)}
+"""`;
+}
+
+export function cleanImport(raw) {
+  const items = Array.isArray(raw && raw.items) ? raw.items : [];
+  return items.slice(0, 20).map((it) => {
+    const input = str(it && it.input, 600);
+    return input ? { input, version: cleanCorrection(it, input) } : null;
+  }).filter(Boolean);
 }

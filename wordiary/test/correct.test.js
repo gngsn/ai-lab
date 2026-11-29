@@ -56,3 +56,25 @@ test("sentenceOf picks natural only when it exists", () => {
   assert.equal(sentenceOf({ closest: "A", natural: "" }, "natural"), "A");
   assert.equal(sentenceOf({ closest: "A", natural: "B" }, "closest"), "A");
 });
+
+test("import prompt carries the pasted text and forbids correcting again", async () => {
+  const { buildImportPrompt, IMPORT_MAX_CHARS } = await import("../js/correct.js");
+  const p = buildImportPrompt("Me: hi\nAnswer: Hi!");
+  assert.match(p, /do NOT correct anything yourself/);
+  assert.match(p, /"""\nMe: hi\nAnswer: Hi!\n"""$/);
+  assert.ok(buildImportPrompt("x".repeat(IMPORT_MAX_CHARS + 50)).includes("x".repeat(IMPORT_MAX_CHARS) + '\n"""'));
+});
+
+test("cleanImport keeps items with an input, as cleaned corrections with a bonus list", async () => {
+  const { cleanImport } = await import("../js/correct.js");
+  const out = cleanImport({ items: [
+    { input: "my dream is more imaginative", closest: "My dreams are more imaginative.", natural: "", bonus: [{ en: "vivid dreams", ko: "생생한 꿈" }, { en: "" }], recommend: "natural" },
+    { input: "", closest: "orphan" },
+    "junk",
+  ] });
+  assert.equal(out.length, 1);
+  assert.equal(out[0].input, "my dream is more imaginative");
+  assert.deepEqual(out[0].version.bonus, [{ en: "vivid dreams", ko: "생생한 꿈" }]);
+  assert.equal(out[0].version.recommend, "closest", "no natural version means closest");
+  assert.deepEqual(cleanImport(null), []);
+});
