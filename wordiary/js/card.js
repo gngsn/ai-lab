@@ -1,11 +1,11 @@
 /* Card renderer: 1080×1350 PNG pages. A card news set is a cover plus every page of every card. */
-import { fontsReady } from "./fonts.js";
+import { fontsReady, FONT_STACK } from "./fonts.js";
 import { drawArt, COL } from "./draw.js";
 import { layout, balanced, drawLines, frRows } from "./text.js";
 import { normalizeCard, pagesOf, SECTION_MARK } from "./cardmodel.js";
 
 export const CW = 1080, CH = 1350;
-export const F = (w, s) => `${w} ${s}px Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
+export const F = (w, s) => `${w} ${s}px ${FONT_STACK}`;
 export const X0 = 108, IW = 864, TOP = 104, BOT = 1238;
 export const pad2 = (n) => String(n).padStart(2, "0");
 const ART_MIN = 200;

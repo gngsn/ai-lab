@@ -10,7 +10,7 @@
   --btn-bg: #2E2E2E;
   --btn-fg: #B9E2C9;
   --danger: #B3402F;
-  --font: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  --font: "Nohemi", "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
