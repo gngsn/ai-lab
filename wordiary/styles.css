@@ -259,3 +259,42 @@ h3 .sub { font-size: 13px; font-weight: 700; color: var(--muted); margin-left: 4
 .image-tile figcaption { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; min-width: 0; }
 .image-tile .note { font-size: 13px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .image-tile .row { gap: 4px 10px; }
+
+/* correction lists without checkboxes (checking happens when making a card) */
+.picks .item { display: flex; flex-direction: column; padding: 9px 0; min-width: 0; }
+.picks li:has(.mine-del) .item { padding-right: 44px; }
+.work-foot { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); padding-top: 14px; }
+.work-foot .note .link { padding: 0; }
+
+/* 기록 */
+.seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); align-self: flex-start; max-width: 100%; overflow-x: auto; }
+.seg-item { border: none; background: transparent; color: var(--muted); font-weight: 800; font-size: 14px; padding: 8px 14px; border-radius: 10px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.seg-item[aria-selected="true"] { background: var(--btn-bg); color: var(--btn-fg); }
+.rec-separate { display: flex; flex-direction: column; gap: 20px; }
+.composer input { width: 100%; font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 12px; border: 2px solid var(--on-mint); background: #F7FBF8; color: #1E2622; }
+.composer select { width: 100%; border: 2px solid var(--on-mint); background: #F7FBF8; color: #1E2622; }
+.composer .sub { font-weight: 700; opacity: .7; }
+.rec-src { font-size: 12px; font-weight: 700; color: var(--muted); }
+
+/* 이미지 */
+.image-tile.fresh { border-color: var(--btn-bg); box-shadow: 0 0 0 2px var(--mint); }
+
+/* 카드 만들기 */
+.builder { gap: 14px; }
+.builder > select { width: 100%; }
+.step { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; margin-top: 6px; }
+.step .link { margin-left: auto; font-size: 14px; }
+.step-n { width: 24px; height: 24px; border-radius: 999px; display: grid; place-items: center; background: var(--btn-bg); color: var(--btn-fg); font-size: 13px; flex: none; }
+#builderBody { display: flex; flex-direction: column; gap: 12px; }
+#builderBody[hidden] { display: none; }
+.image-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; max-height: 260px; overflow-y: auto; padding: 2px; }
+.pick-img { aspect-ratio: 1; border-radius: 12px; border: 2px solid transparent; background: var(--mint); padding: 4px; display: grid; place-items: center; min-width: 0; }
+.pick-img canvas { width: 100%; height: auto; aspect-ratio: 1; display: block; }
+.pick-img.none { background: var(--bg); border: 1.5px dashed var(--line); color: var(--muted); font-size: 12px; font-weight: 800; }
+.pick-img[aria-checked="true"] { border: 3px solid var(--btn-bg); }
+.choice.compact .option { padding: 10px; }
+.small-s { font-size: 15px; }
+#bItems { display: flex; flex-direction: column; gap: 10px; }
+#bItems.muted { opacity: .5; }
+.in-sets { display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: baseline; }
+.set-link { font-size: 12px; padding: 0; }

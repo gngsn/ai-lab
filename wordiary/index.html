@@ -14,6 +14,8 @@
   <button type="button" class="nav-item" id="navCards" data-view="cards">카드 <span class="count" id="dots"></span></button>
 </nav>
 <main>
+
+  <!-- 교정: ask, read the reply, refine, and save it to 기록 if you want -->
   <div class="view" id="viewCorrect" aria-labelledby="titleCorrect">
   <h1 class="view-title" id="titleCorrect">교정</h1>
   <div class="thread-bar">
@@ -26,7 +28,7 @@
     <label for="q">친구한테 쓴 영어 문장, 또는 영어로 하고 싶은 말</label>
     <textarea id="q" placeholder="예) Same here and i found very interesting thing that my dream is also more imaginative than others"></textarea>
     <div class="row">
-      <button class="btn" id="ask" type="submit">교정받기</button>
+      <button class="btn" id="ask" type="submit">물어보기</button>
       <button class="ghost" id="stop" type="button" hidden>멈추기</button>
       <span class="status" id="askStatus" role="status"></span>
     </div>
@@ -41,24 +43,10 @@
       <p class="you" id="wInput"></p>
     </div>
 
-    <div class="sign-wrap">
-      <canvas id="sign" width="400" height="400" aria-label="고른 그림"></canvas>
-      <div class="concepts" id="concepts" role="radiogroup" aria-label="그림 컨셉 고르기"></div>
-      <form class="hint" id="hintForm">
-        <label for="hint">무엇을 그릴까요?</label>
-        <div class="row">
-          <input id="hint" autocomplete="off" placeholder="예) 커피잔, 북한산, 잠자는 고양이">
-          <button class="btn" id="redraw" type="submit">그리기</button>
-        </div>
-        <p class="note" id="hintNote">비워 두면 문장을 보고 그려요. 한 번에 4가지로 그려 드려요.</p>
-        <span class="status" id="drawStatus" role="status"></span>
-      </form>
-    </div>
-
     <div class="versions" id="versions" role="tablist" aria-label="다듬은 버전"></div>
 
     <fieldset class="choice">
-      <legend class="legend">카드에 쓸 문장을 골라요</legend>
+      <legend class="legend">기록할 문장을 골라요</legend>
       <label class="option" id="optClosest">
         <input type="radio" name="which" id="whichClosest" value="closest">
         <span class="opt-body"><span class="kicker">가장 가깝게 고친 문장</span><span class="sentence" id="rClosest"></span></span>
@@ -116,8 +104,103 @@
       </div>
     </form>
 
-    <div class="builder">
-      <h3>카드 미리보기</h3>
+    <div class="work-foot">
+      <div class="row">
+        <button class="btn" id="recordBtn" type="button">기록에 저장</button>
+        <button class="link" id="closeWork" type="button">닫기</button>
+        <span class="status" id="workStatus" role="status"></span>
+      </div>
+      <p class="note" id="recordNote"></p>
+    </div>
+  </section>
+  </div>
+
+  <!-- 기록: what was saved from 교정, and what was recorded separately (written by hand or pasted from another AI) -->
+  <div class="view" id="viewRecords" aria-labelledby="titleRecords" hidden>
+  <h1 class="view-title" id="titleRecords">기록</h1>
+  <div class="seg" role="tablist" aria-label="기록 종류">
+    <button type="button" class="seg-item" role="tab" id="recTabCorrect" data-tab="correct" aria-selected="true">교정에서 저장 <span class="count" id="countRecCorrect"></span></button>
+    <button type="button" class="seg-item" role="tab" id="recTabSeparate" data-tab="separate" aria-selected="false">따로 기록 <span class="count" id="countRecSeparate"></span></button>
+  </div>
+
+  <section class="panel" id="recPaneCorrect" role="tabpanel" aria-labelledby="recTabCorrect">
+    <p class="note">교정 화면에서 "기록에 저장"을 누른 표현이에요.</p>
+    <ul class="records" id="recordsCorrect"></ul>
+    <p class="empty" id="recordsCorrectEmpty">아직 없어요. 교정에서 물어본 뒤 "기록에 저장"을 눌러 보세요.</p>
+  </section>
+
+  <div class="rec-separate" id="recPaneSeparate" role="tabpanel" aria-labelledby="recTabSeparate" hidden>
+    <form class="panel composer" id="manualForm">
+      <label for="mEn">직접 기록하기</label>
+      <textarea id="mEn" rows="2" placeholder="영어 문장 예) It takes me back to my uni days."></textarea>
+      <input id="mKo" autocomplete="off" placeholder="한국어 뜻 (선택) 예) 대학 시절이 떠올라">
+      <input id="mInput" autocomplete="off" placeholder="원래 쓰려던 말이나 메모 (선택)">
+      <div class="row">
+        <button class="btn" id="manualBtn" type="submit">기록하기</button>
+        <span class="status" id="manualStatus" role="status"></span>
+      </div>
+    </form>
+    <form class="panel composer" id="importForm">
+      <label for="importText">다른 AI에서 이미 교정받은 대화 붙여 넣기</label>
+      <textarea id="importText" placeholder="Me: It's such a nostalgic to visit my uni&#10;Answer: It's so nostalgic to visit my uni again! 🥹 …"></textarea>
+      <div class="row">
+        <button class="btn" id="importBtn" type="submit">정리해서 기록</button>
+        <span class="status" id="importStatus" role="status"></span>
+      </div>
+      <p class="note">새로 교정하지 않고, 붙여 넣은 답에 있는 교정과 설명만 정리해요. 대화가 여러 개면 하나씩 따로 기록돼요.</p>
+    </form>
+    <section class="panel">
+      <ul class="records" id="recordsSeparate"></ul>
+      <p class="empty" id="recordsSeparateEmpty">아직 따로 기록한 내용이 없어요.</p>
+    </section>
+  </div>
+  </div>
+
+  <!-- 이미지: draw images; they are kept on their own and can go on any card -->
+  <div class="view" id="viewImages" aria-labelledby="titleImages" hidden>
+  <h1 class="view-title" id="titleImages">이미지</h1>
+  <form class="panel composer" id="imgForm">
+    <label for="imgHint">무엇을 그릴까요?</label>
+    <input id="imgHint" autocomplete="off" placeholder="예) 커피잔, 북한산, 잠자는 고양이">
+    <label for="imgRecord">어떤 기록에 맞춰 그릴까요? <span class="sub">(선택)</span></label>
+    <select id="imgRecord"></select>
+    <div class="row">
+      <button class="btn" id="imgBtn" type="submit">4가지로 그리기</button>
+      <span class="status" id="imgStatus" role="status"></span>
+    </div>
+    <p class="note">힌트를 적으면 그 대상을 4가지로 그려요. 기록만 고르면 그 문장에 나오는 것을 골라 그려요.</p>
+  </form>
+  <section class="panel" aria-labelledby="imagesTitle">
+    <h2 id="imagesTitle">그린 이미지</h2>
+    <p class="note" id="imagesNote"></p>
+    <div class="images" id="images"></div>
+    <p class="empty" id="imagesEmpty">아직 그린 이미지가 없어요.</p>
+  </section>
+  </div>
+
+  <!-- 카드: pick a record and an image, shape the card, then bundle cards into sets -->
+  <div class="view" id="viewCards" aria-labelledby="titleCards" hidden>
+  <h1 class="view-title" id="titleCards">카드</h1>
+
+  <section class="panel builder" id="builder" aria-labelledby="builderTitle">
+    <h2 id="builderTitle">카드 만들기</h2>
+    <label class="step" for="cardRecord"><span class="step-n">1</span> 기록 고르기</label>
+    <select id="cardRecord"></select>
+    <p class="note" id="cardRecordNote"></p>
+
+    <div id="builderBody" hidden>
+      <div class="step"><span class="step-n">2</span> 이미지 고르기 <button class="link" id="goDraw" type="button">새로 그리기</button></div>
+      <div class="image-pick" id="imagePick" role="radiogroup" aria-label="카드에 넣을 이미지"></div>
+
+      <div class="step"><span class="step-n">3</span> 내용 고르기</div>
+      <fieldset class="choice compact">
+        <legend class="sr">카드에 쓸 문장</legend>
+        <label class="option"><input type="radio" name="bwhich" id="bWhichClosest" value="closest"><span class="opt-body"><span class="sentence small-s" id="bClosest"></span></span></label>
+        <label class="option" id="bOptNatural"><input type="radio" name="bwhich" id="bWhichNatural" value="natural"><span class="opt-body"><span class="sentence small-s" id="bNatural"></span></span></label>
+      </fieldset>
+      <div id="bItems"></div>
+
+      <div class="step"><span class="step-n">4</span> 미리보기</div>
       <p class="note" id="previewNote">체크한 항목만 카드에 들어가요.</p>
       <div class="preview" id="preview"></div>
       <div class="row edit-row">
@@ -141,59 +224,29 @@
         </label>
       </div>
       <div class="row">
-        <button class="btn" id="makeCard" type="button">카드 만들기</button>
-        <button class="link" id="closeWork" type="button">닫기</button>
-        <span class="status" id="workStatus" role="status"></span>
+        <button class="btn" id="makeCard" type="button">카드 저장</button>
+        <span class="status" id="cardStatus" role="status"></span>
       </div>
     </div>
   </section>
-  </div>
 
-
-  <div class="view" id="viewRecords" aria-labelledby="titleRecords" hidden>
-  <h1 class="view-title" id="titleRecords">기록</h1>
-  <form class="panel composer" id="importForm">
-    <label for="importText">다른 AI에서 이미 교정받은 대화를 붙여 넣으세요</label>
-    <textarea id="importText" placeholder="Me: It's such a nostalgic to visit my uni&#10;Answer: It's so nostalgic to visit my uni again! 🥹 …"></textarea>
-    <div class="row">
-      <button class="btn" id="importBtn" type="submit">정리해서 저장</button>
-      <span class="status" id="importStatus" role="status"></span>
-    </div>
-    <p class="note">새로 교정하지 않고, 붙여 넣은 답에 있는 교정과 설명만 정리해요. 대화가 여러 개면 하나씩 따로 저장돼요.</p>
-  </form>
-  <section class="panel" aria-labelledby="recordsTitle">
-    <h2 id="recordsTitle">가져온 기록</h2>
-    <ul class="records" id="records"></ul>
-    <p class="empty" id="recordsEmpty">아직 가져온 기록이 없어요.</p>
-  </section>
-  </div>
-
-  <div class="view" id="viewImages" aria-labelledby="titleImages" hidden>
-  <h1 class="view-title" id="titleImages">이미지</h1>
-  <p class="note" id="imagesNote">지금까지 그린 그림이에요. 열려 있는 교정에 가져다 쓸 수 있어요.</p>
-  <div class="images" id="images"></div>
-  <p class="empty" id="imagesEmpty">아직 그린 그림이 없어요. 교정 화면의 "무엇을 그릴까요?"에서 그려 보세요.</p>
-  </div>
-
-  <div class="view" id="viewCards" aria-labelledby="titleCards" hidden>
-  <h1 class="view-title" id="titleCards">카드</h1>
   <section class="panel" aria-labelledby="collectTitle">
     <div class="section-title">
       <h2 id="collectTitle">내 카드</h2>
       <button class="link" id="clearSel" type="button" hidden>선택 해제</button>
     </div>
-    <p class="note">카드를 눌러 고르면 고른 순서대로 번호가 붙어요. 최대 7개 표현을 한 카드뉴스로 묶을 수 있어요.</p>
+    <p class="note">카드를 눌러 고르면 고른 순서대로 번호가 붙어요. 최대 7개를 한 묶음으로 만들 수 있어요.</p>
     <ul class="entries" id="entries"></ul>
-    <p class="empty" id="entriesEmpty">아직 카드가 없어요. 교정 탭에서 문장을 고친 뒤 카드 만들기를 누르면 여기에 모여요.</p>
+    <p class="empty" id="entriesEmpty">아직 카드가 없어요. 위에서 기록과 이미지를 골라 카드를 저장해 보세요.</p>
     <div class="bundle-bar" id="bundleBar" hidden>
       <span class="status" id="selCount"></span>
-      <button class="btn" id="bundle" type="button">카드뉴스로 묶기</button>
+      <button class="btn" id="bundle" type="button">카드 묶음 만들기</button>
     </div>
   </section>
 
   <section class="panel" aria-labelledby="setsTitle">
     <div class="section-title">
-      <h2 id="setsTitle">카드뉴스</h2>
+      <h2 id="setsTitle">카드 묶음</h2>
     </div>
     <p class="note">이미지를 길게 눌러 사진에 저장하거나, 저장 버튼을 누르세요.</p>
     <div id="batches" class="batch-list"></div>
