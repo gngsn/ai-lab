@@ -81,6 +81,18 @@ test("a hint makes all four concepts draw that thing", async () => {
   const { buildDrawPrompt } = await import("../js/ai.js");
   const p = buildDrawPrompt({ sentence: "I spilled coffee", hint: "커피잔" });
   assert.match(p, /THE USER TOLD YOU WHAT TO DRAW: "커피잔"/);
-  assert.match(p, /All four concepts must draw exactly that/);
+  assert.match(p, /All 4 concepts must draw exactly that/);
   assert.ok(!/THE USER TOLD YOU/.test(buildDrawPrompt({ sentence: "I spilled coffee" })));
+});
+
+test("the user picks how many images to draw (1 to 4)", async () => {
+  const { buildDrawPrompt, clampCount } = await import("../js/ai.js");
+  const reply = (p) => (p.split("Reply with ONLY this JSON:")[1].match(/"concept":/g) || []).length;
+  assert.equal(reply(buildDrawPrompt({ sentence: "Hi", count: 2 })), 2);
+  assert.equal(reply(buildDrawPrompt({ sentence: "Hi", count: 1 })), 1);
+  assert.match(buildDrawPrompt({ sentence: "Hi", count: 1 }), /Draw exactly one concept/);
+  assert.match(buildDrawPrompt({ sentence: "Hi", hint: "커피잔", count: 3 }), /All 3 concepts must draw exactly that/);
+  assert.deepEqual([clampCount(0), clampCount(9), clampCount("2"), clampCount(undefined)], [4, 4, 2, 4]);
+  const ok = { concept: "x", shapes: [{ c: [100, 100, 30], m: "d" }] };
+  assert.equal(cleanDrawing({ concepts: [ok, ok, ok, ok] }, 2).options.length, 2);
 });

@@ -1,7 +1,7 @@
 import { fontsReady } from "./fonts.js";
 import { toBlob, renderDetail, renderPage, renderSet, setPages, measureCard, pad2 } from "./card.js";
 import { drawArt } from "./draw.js";
-import { buildDrawPrompt, cleanDrawing } from "./ai.js";
+import { buildDrawPrompt, cleanDrawing, clampCount } from "./ai.js";
 import { buildCorrectPrompt, buildRefinePrompt, buildImportPrompt, cleanCorrection, cleanImport, sentenceOf } from "./correct.js";
 import { cardFromPicks, defaultPicks, pagesOf, itemCount, normalizeCard, itemsOf, picksOf, addItem, removeItem, carryMine, KINDS } from "./cardmodel.js";
 import { SAMPLE_SET, SAMPLE_WORK } from "./sample.js";
@@ -398,16 +398,17 @@ async function drawImages(ev) {
     if (!hint && !rec) say("imgStatus", "그릴 것을 적거나 기록을 골라 주세요.", true);
     return;
   }
+  const count = imgCount();
   state.drawingBusy = true; $("imgBtn").disabled = true;
-  say("imgStatus", "Claude가 4가지로 그리는 중…", false, true);
+  say("imgStatus", `Claude가 ${count}개 그리는 중…`, false, true);
   try {
     const v = rec ? versionOf(rec) : null;
     // asking again for the same thing passes what was already drawn so Claude tries other takes
     const avoid = state.images.filter((im) => (im.hint || "") === hint && (im.recordId || "") === (rec ? rec.id : "")).map((im) => im.concept).filter(Boolean).slice(0, 12);
-    const input = { sentence: rec ? sentOf(rec) : hint, meaning: v ? v.meaningKo : "", scene: !hint && v ? v.scene : "", avoid, hint };
+    const input = { sentence: rec ? sentOf(rec) : hint, meaning: v ? v.meaningKo : "", scene: !hint && v ? v.scene : "", avoid, hint, count };
     let out = null;
     for (let attempt = 0; attempt < 2 && !out; attempt++) {
-      try { const r = cleanDrawing(await state.sample.json(buildDrawPrompt(input), { cache: false })); if (r.options.length) out = r; }
+      try { const r = cleanDrawing(await state.sample.json(buildDrawPrompt(input), { cache: false }), count); if (r.options.length) out = r; }
       catch (e) { if (e && (e.code === "not_granted" || e.code === "rate_limited")) throw e; }
     }
     if (!out) throw Object.assign(new Error("none"), { code: "none" });
@@ -416,11 +417,13 @@ async function drawImages(ev) {
       await state.db.collection("images").doc().set({ createdAt: now - i, batchId, hint, recordId: rec ? rec.id : null, concept: o.concept, from: o.from, art: o.art });
     }
     state.lastBatch = batchId;
-    say("imgStatus", `${out.options.length}가지를 그렸어요. 아래에서 카드에 쓸 이미지를 골라요.`);
+    say("imgStatus", `${out.options.length}개를 그렸어요${out.options.length < count ? ` (${count - out.options.length}개는 제대로 그려지지 않아 뺐어요)` : ""}. 아래에서 카드에 쓸 이미지를 골라요.`);
   } catch (e) {
     say("imgStatus", e && e.code === "none" ? "그림을 그리지 못했어요. 힌트를 조금 바꿔서 다시 해 보세요." : errMsg(e, "그리지"), true);
   } finally { state.drawingBusy = false; $("imgBtn").disabled = !state.sample || !state.db; }
 }
+
+const imgCount = () => clampCount((document.querySelector('input[name="imgCount"]:checked') || {}).value);
 
 function useImageForCard(im) {
   const img = { id: im.id, art: im.art, concept: im.concept || "" };
@@ -867,6 +870,7 @@ document.querySelectorAll(".seg-item").forEach((t) => { t.onclick = () => { stat
 $("manualForm").addEventListener("submit", addManual);
 $("importForm").addEventListener("submit", importRecords);
 $("imgForm").addEventListener("submit", drawImages);
+document.querySelectorAll('input[name="imgCount"]').forEach((r) => { r.onchange = () => { $("imgBtn").textContent = `${imgCount()}개 그리기`; }; });
 window.addEventListener("hashchange", () => setView(location.hash.slice(1), { push: false }));
 $("stop").onclick = () => state.controller && state.controller.abort();
 $("thread").onchange = () => { state.threadId = $("thread").value || null; renderThreads(); };

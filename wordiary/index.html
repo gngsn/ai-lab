@@ -164,11 +164,18 @@
     <input id="imgHint" autocomplete="off" placeholder="예) 커피잔, 북한산, 잠자는 고양이">
     <label for="imgRecord">어떤 기록에 맞춰 그릴까요? <span class="sub">(선택)</span></label>
     <select id="imgRecord"></select>
+    <fieldset class="count-pick">
+      <legend>몇 개 그릴까요? <span class="sub">(최대 4개)</span></legend>
+      <label><input type="radio" name="imgCount" value="1"><span>1</span></label>
+      <label><input type="radio" name="imgCount" value="2"><span>2</span></label>
+      <label><input type="radio" name="imgCount" value="3"><span>3</span></label>
+      <label><input type="radio" name="imgCount" value="4" checked><span>4</span></label>
+    </fieldset>
     <div class="row">
-      <button class="btn" id="imgBtn" type="submit">4가지로 그리기</button>
+      <button class="btn" id="imgBtn" type="submit">4개 그리기</button>
       <span class="status" id="imgStatus" role="status"></span>
     </div>
-    <p class="note">힌트를 적으면 그 대상을 4가지로 그려요. 기록만 고르면 그 문장에 나오는 것을 골라 그려요.</p>
+    <p class="note">힌트를 적으면 그 대상을 고른 개수만큼 서로 다르게 그려요. 기록만 고르면 그 문장에 나오는 것을 골라 그려요.</p>
   </form>
   <section class="panel" aria-labelledby="imagesTitle">
     <h2 id="imagesTitle">그린 이미지</h2>
