@@ -129,7 +129,7 @@ select, .work input:not([type]), .work input[type="text"] {
 .work { gap: 16px; }
 .work-head { display: flex; gap: 8px; align-items: baseline; min-width: 0; }
 .you { color: var(--muted); font-size: 14px; min-width: 0; overflow-wrap: anywhere; }
-.you::before { content: "보낸 문장 · "; font-weight: 800; }
+.you::before { content: attr(data-label) " · "; font-weight: 800; }
 .sign-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; background: var(--mint); border-radius: 14px; padding: 12px 12px 6px; }
 .sign-wrap canvas { width: min(100%, 200px); aspect-ratio: 1; height: auto; display: block; }
 .sign-row { justify-content: center; color: var(--on-mint); }
@@ -307,3 +307,10 @@ h3 .sub { font-size: 13px; font-weight: 700; color: var(--muted); margin-left: 4
 .count-pick label span { display: grid; place-items: center; width: 44px; height: 40px; border-radius: 10px; border: 2px solid var(--on-mint); background: #F7FBF8; color: #1E2622; font-weight: 800; }
 .count-pick input:checked + span { background: #2E2E2E; color: #B9E2C9; border-color: #2E2E2E; }
 .count-pick input:focus-visible + span { outline: 3px solid #2E2E2E; outline-offset: 2px; }
+
+/* interface language */
+.lang { display: flex; gap: 4px; margin-top: 16px; padding: 4px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+.lang-item { flex: 1; border: none; background: transparent; color: var(--muted); font-weight: 800; font-size: 13px; padding: 6px 8px; border-radius: 8px; }
+.lang-item[aria-pressed="true"] { background: var(--btn-bg); color: var(--btn-fg); }
+.lang-item:focus-visible { outline: 3px solid var(--mint); outline-offset: 2px; }
+@media (max-width: 760px) { .lang { margin: 0 0 0 auto; flex: none; } }

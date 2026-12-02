@@ -6,108 +6,112 @@
 <svg id="measure" width="0" height="0" style="position:absolute;visibility:hidden" aria-hidden="true"></svg>
 
 <div class="shell">
-<nav class="side" aria-label="메뉴">
-  <p class="brand">표현 카드</p>
-  <button type="button" class="nav-item" id="navCorrect" data-view="correct">교정</button>
-  <button type="button" class="nav-item" id="navRecords" data-view="records">기록 <span class="count" id="countRecords"></span></button>
-  <button type="button" class="nav-item" id="navImages" data-view="images">이미지 <span class="count" id="countImages"></span></button>
-  <button type="button" class="nav-item" id="navCards" data-view="cards">카드 <span class="count" id="dots"></span></button>
+<nav class="side" aria-label="메뉴" data-i18n-aria="menu">
+  <p class="brand" data-i18n="app.name">표현 카드</p>
+  <button type="button" class="nav-item" id="navCorrect" data-view="correct"><span data-i18n="nav.correct">교정</span></button>
+  <button type="button" class="nav-item" id="navRecords" data-view="records"><span data-i18n="nav.records">기록</span> <span class="count" id="countRecords"></span></button>
+  <button type="button" class="nav-item" id="navImages" data-view="images"><span data-i18n="nav.images">이미지</span> <span class="count" id="countImages"></span></button>
+  <button type="button" class="nav-item" id="navCards" data-view="cards"><span data-i18n="nav.cards">카드</span> <span class="count" id="dots"></span></button>
+  <div class="lang" role="group" aria-label="언어" data-i18n-aria="lang.label">
+    <button type="button" class="lang-item" data-lang="ko" lang="ko">한국어</button>
+    <button type="button" class="lang-item" data-lang="en" lang="en">English</button>
+  </div>
 </nav>
 <main>
 
   <!-- 교정: ask, read the reply, refine, and save it to 기록 if you want -->
   <div class="view" id="viewCorrect" aria-labelledby="titleCorrect">
-  <h1 class="view-title" id="titleCorrect">교정</h1>
+  <h1 class="view-title" id="titleCorrect" data-i18n="nav.correct">교정</h1>
   <div class="thread-bar">
-    <label for="thread">대화</label>
+    <label for="thread" data-i18n="thread.label">대화</label>
     <select id="thread"></select>
     <span class="note" id="threadNote"></span>
   </div>
 
   <form class="panel composer" id="composer">
-    <label for="q">친구한테 쓴 영어 문장, 또는 영어로 하고 싶은 말</label>
-    <textarea id="q" placeholder="예) Same here and i found very interesting thing that my dream is also more imaginative than others"></textarea>
+    <label for="q" data-i18n="composer.label">친구한테 쓴 영어 문장, 또는 영어로 하고 싶은 말</label>
+    <textarea id="q" data-i18n-ph="composer.ph" placeholder="예) Same here and i found very interesting thing that my dream is also more imaginative than others"></textarea>
     <div class="row">
-      <button class="btn" id="ask" type="submit">물어보기</button>
-      <button class="ghost" id="stop" type="button" hidden>멈추기</button>
+      <button class="btn" id="ask" type="submit" data-i18n="ask">물어보기</button>
+      <button class="ghost" id="stop" type="button" hidden data-i18n="stop">멈추기</button>
       <span class="status" id="askStatus" role="status"></span>
     </div>
-    <p class="note" id="composerNote">하려던 말을 하나도 빼지 않고 고쳐 드려요. 같은 대화의 앞 문장을 참고해요.</p>
+    <p class="note" id="composerNote" data-i18n="composer.note">하려던 말을 하나도 빼지 않고 고쳐 드려요. 같은 대화의 앞 문장을 참고해요.</p>
   </form>
 
   <div class="drafts" id="drafts" hidden></div>
 
   <section class="panel work" id="work" hidden aria-live="polite">
     <div class="work-head">
-      <span class="sample-tag" id="workSample" hidden>예시</span>
+      <span class="sample-tag" id="workSample" hidden data-i18n="sample">예시</span>
       <p class="you" id="wInput"></p>
     </div>
 
-    <div class="versions" id="versions" role="tablist" aria-label="다듬은 버전"></div>
+    <div class="versions" id="versions" role="tablist" aria-label="다듬은 버전" data-i18n-aria="versions.aria"></div>
 
     <fieldset class="choice">
-      <legend class="legend">기록할 문장을 골라요</legend>
+      <legend class="legend" data-i18n="which.legend">기록할 문장을 골라요</legend>
       <label class="option" id="optClosest">
         <input type="radio" name="which" id="whichClosest" value="closest">
-        <span class="opt-body"><span class="kicker">가장 가깝게 고친 문장</span><span class="sentence" id="rClosest"></span></span>
+        <span class="opt-body"><span class="kicker" data-i18n="closest">가장 가깝게 고친 문장</span><span class="sentence" id="rClosest"></span></span>
       </label>
-      <p class="or" id="orNatural">또는 조금 더 자연스럽게:</p>
+      <p class="or" id="orNatural" data-i18n="orNatural">또는 조금 더 자연스럽게:</p>
       <label class="option" id="optNatural">
         <input type="radio" name="which" id="whichNatural" value="natural">
         <span class="opt-body"><span class="sentence" id="rNatural"></span></span>
       </label>
     </fieldset>
     <div class="row">
-      <button class="ghost small" id="copy" type="button">고른 문장 복사</button>
+      <button class="ghost small" id="copy" type="button" data-i18n="copy">고른 문장 복사</button>
     </div>
     <p class="meaning" id="rMeaning"></p>
 
     <div class="covered" id="coveredWrap">
-      <span class="kicker">담긴 내용</span>
+      <span class="kicker" data-i18n="covered">담긴 내용</span>
       <ul class="chips" id="rCovered"></ul>
     </div>
 
     <div class="assumed" id="assumedWrap" hidden>
       <p id="rAssumed"></p>
-      <button class="link" id="clarifyOpen" type="button">아니야, 이런 뜻이야</button>
+      <button class="link" id="clarifyOpen" type="button" data-i18n="clarify.open">아니야, 이런 뜻이야</button>
       <form class="clarify" id="clarify" hidden>
-        <label for="clarifyText">하려던 말을 한국어나 영어로 적어 주세요</label>
+        <label for="clarifyText" data-i18n="clarify.label">하려던 말을 한국어나 영어로 적어 주세요</label>
         <input id="clarifyText" autocomplete="off">
-        <button class="btn" type="submit">이 뜻으로 다시 고치기</button>
+        <button class="btn" type="submit" data-i18n="clarify.btn">이 뜻으로 다시 고치기</button>
       </form>
     </div>
 
     <div class="group" id="pointsWrap">
-      <h3>표현 포인트</h3>
+      <h3 data-i18n="sec.point">표현 포인트</h3>
       <ul class="picks" id="rPoints"></ul>
       <div class="add-slot" data-kind="points"></div>
     </div>
     <div class="group" id="altsWrap">
-      <h3>다른 표현</h3>
+      <h3 data-i18n="sec.alt">다른 표현</h3>
       <ul class="picks" id="rAlts"></ul>
       <div class="add-slot" data-kind="alternatives"></div>
     </div>
     <div class="group" id="bonusWrap">
-      <h3>덤 <span class="sub">유익한 표현</span></h3>
+      <h3><span data-i18n="bonus.title">덤</span> <span class="sub" data-i18n="bonus.sub">유익한 표현</span></h3>
       <ul class="picks" id="rBonus"></ul>
       <div class="add-slot" data-kind="bonus"></div>
     </div>
     <p class="recommend" id="rRecommend"></p>
 
     <form class="refine" id="refine">
-      <h3>AI로 다듬기</h3>
+      <h3 data-i18n="refine.title">AI로 다듬기</h3>
       <div class="chips quick" id="quick"></div>
       <div class="row">
-        <label class="sr" for="refineText">어떻게 다듬을까요</label>
-        <input id="refineText" placeholder="예) 사진이랑 같이 보낼 거야, 더 들뜬 느낌으로" autocomplete="off">
-        <button class="btn" id="refineBtn" type="submit">다듬기</button>
+        <label class="sr" for="refineText" data-i18n="refine.label">어떻게 다듬을까요</label>
+        <input id="refineText" data-i18n-ph="refine.ph" placeholder="예) 사진이랑 같이 보낼 거야, 더 들뜬 느낌으로" autocomplete="off">
+        <button class="btn" id="refineBtn" type="submit" data-i18n="refine.btn">다듬기</button>
       </div>
     </form>
 
     <div class="work-foot">
       <div class="row">
-        <button class="btn" id="recordBtn" type="button">기록에 저장</button>
-        <button class="link" id="closeWork" type="button">닫기</button>
+        <button class="btn" id="recordBtn" type="button" data-i18n="record.save">기록에 저장</button>
+        <button class="link" id="closeWork" type="button" data-i18n="close">닫기</button>
         <span class="status" id="workStatus" role="status"></span>
       </div>
       <p class="note" id="recordNote"></p>
@@ -117,55 +121,55 @@
 
   <!-- 기록: what was saved from 교정, and what was recorded separately (written by hand or pasted from another AI) -->
   <div class="view" id="viewRecords" aria-labelledby="titleRecords" hidden>
-  <h1 class="view-title" id="titleRecords">기록</h1>
-  <div class="seg" role="tablist" aria-label="기록 종류">
-    <button type="button" class="seg-item" role="tab" id="recTabCorrect" data-tab="correct" aria-selected="true">교정에서 저장 <span class="count" id="countRecCorrect"></span></button>
-    <button type="button" class="seg-item" role="tab" id="recTabSeparate" data-tab="separate" aria-selected="false">따로 기록 <span class="count" id="countRecSeparate"></span></button>
+  <h1 class="view-title" id="titleRecords" data-i18n="nav.records">기록</h1>
+  <div class="seg" role="tablist" aria-label="기록 종류" data-i18n-aria="rec.tabs">
+    <button type="button" class="seg-item" role="tab" id="recTabCorrect" data-tab="correct" aria-selected="true"><span data-i18n="rec.tab.correct">교정에서 저장</span> <span class="count" id="countRecCorrect"></span></button>
+    <button type="button" class="seg-item" role="tab" id="recTabSeparate" data-tab="separate" aria-selected="false"><span data-i18n="rec.tab.separate">따로 기록</span> <span class="count" id="countRecSeparate"></span></button>
   </div>
 
   <section class="panel" id="recPaneCorrect" role="tabpanel" aria-labelledby="recTabCorrect">
-    <p class="note">교정 화면에서 "기록에 저장"을 누른 표현이에요.</p>
+    <p class="note" data-i18n="rec.correct.note">교정 화면에서 "기록에 저장"을 누른 표현이에요.</p>
     <ul class="records" id="recordsCorrect"></ul>
-    <p class="empty" id="recordsCorrectEmpty">아직 없어요. 교정에서 물어본 뒤 "기록에 저장"을 눌러 보세요.</p>
+    <p class="empty" id="recordsCorrectEmpty" data-i18n="rec.correct.empty">아직 없어요. 교정에서 물어본 뒤 "기록에 저장"을 눌러 보세요.</p>
   </section>
 
   <div class="rec-separate" id="recPaneSeparate" role="tabpanel" aria-labelledby="recTabSeparate" hidden>
     <form class="panel composer" id="manualForm">
-      <label for="mEn">직접 기록하기</label>
-      <textarea id="mEn" rows="2" placeholder="영어 문장 예) It takes me back to my uni days."></textarea>
-      <input id="mKo" autocomplete="off" placeholder="한국어 뜻 (선택) 예) 대학 시절이 떠올라">
-      <input id="mInput" autocomplete="off" placeholder="원래 쓰려던 말이나 메모 (선택)">
+      <label for="mEn" data-i18n="manual.label">직접 기록하기</label>
+      <textarea id="mEn" rows="2" data-i18n-ph="manual.enPh" placeholder="영어 문장 예) It takes me back to my uni days."></textarea>
+      <input id="mKo" autocomplete="off" data-i18n-ph="manual.koPh" placeholder="한국어 뜻 (선택) 예) 대학 시절이 떠올라">
+      <input id="mInput" autocomplete="off" data-i18n-ph="manual.inputPh" placeholder="원래 쓰려던 말이나 메모 (선택)">
       <div class="row">
-        <button class="btn" id="manualBtn" type="submit">기록하기</button>
+        <button class="btn" id="manualBtn" type="submit" data-i18n="manual.btn">기록하기</button>
         <span class="status" id="manualStatus" role="status"></span>
       </div>
     </form>
     <form class="panel composer" id="importForm">
-      <label for="importText">다른 AI에서 이미 교정받은 대화 붙여 넣기</label>
+      <label for="importText" data-i18n="import.label">다른 AI에서 이미 교정받은 대화 붙여 넣기</label>
       <textarea id="importText" placeholder="Me: It's such a nostalgic to visit my uni&#10;Answer: It's so nostalgic to visit my uni again! 🥹 …"></textarea>
       <div class="row">
-        <button class="btn" id="importBtn" type="submit">정리해서 기록</button>
+        <button class="btn" id="importBtn" type="submit" data-i18n="import.btn">정리해서 기록</button>
         <span class="status" id="importStatus" role="status"></span>
       </div>
-      <p class="note">새로 교정하지 않고, 붙여 넣은 답에 있는 교정과 설명만 정리해요. 대화가 여러 개면 하나씩 따로 기록돼요.</p>
+      <p class="note" data-i18n="import.note">새로 교정하지 않고, 붙여 넣은 답에 있는 교정과 설명만 정리해요. 대화가 여러 개면 하나씩 따로 기록돼요.</p>
     </form>
     <section class="panel">
       <ul class="records" id="recordsSeparate"></ul>
-      <p class="empty" id="recordsSeparateEmpty">아직 따로 기록한 내용이 없어요.</p>
+      <p class="empty" id="recordsSeparateEmpty" data-i18n="rec.separate.empty">아직 따로 기록한 내용이 없어요.</p>
     </section>
   </div>
   </div>
 
   <!-- 이미지: draw images; they are kept on their own and can go on any card -->
   <div class="view" id="viewImages" aria-labelledby="titleImages" hidden>
-  <h1 class="view-title" id="titleImages">이미지</h1>
+  <h1 class="view-title" id="titleImages" data-i18n="nav.images">이미지</h1>
   <form class="panel composer" id="imgForm">
-    <label for="imgHint">무엇을 그릴까요?</label>
-    <input id="imgHint" autocomplete="off" placeholder="예) 커피잔, 북한산, 잠자는 고양이">
-    <label for="imgRecord">어떤 기록에 맞춰 그릴까요? <span class="sub">(선택)</span></label>
+    <label for="imgHint" data-i18n="img.hintLabel">무엇을 그릴까요?</label>
+    <input id="imgHint" autocomplete="off" data-i18n-ph="img.hintPh" placeholder="예) 커피잔, 북한산, 잠자는 고양이">
+    <label for="imgRecord"><span data-i18n="img.recordLabel">어떤 기록에 맞춰 그릴까요?</span> <span class="sub" data-i18n="optional">(선택)</span></label>
     <select id="imgRecord"></select>
     <fieldset class="count-pick">
-      <legend>몇 개 그릴까요? <span class="sub">(최대 4개)</span></legend>
+      <legend><span data-i18n="img.countLegend">몇 개 그릴까요?</span> <span class="sub" data-i18n="img.countMax">(최대 4개)</span></legend>
       <label><input type="radio" name="imgCount" value="1"><span>1</span></label>
       <label><input type="radio" name="imgCount" value="2"><span>2</span></label>
       <label><input type="radio" name="imgCount" value="3"><span>3</span></label>
@@ -175,53 +179,53 @@
       <button class="btn" id="imgBtn" type="submit">4개 그리기</button>
       <span class="status" id="imgStatus" role="status"></span>
     </div>
-    <p class="note">힌트를 적으면 그 대상을 고른 개수만큼 서로 다르게 그려요. 기록만 고르면 그 문장에 나오는 것을 골라 그려요.</p>
+    <p class="note" data-i18n="img.note">힌트를 적으면 그 대상을 고른 개수만큼 서로 다르게 그려요. 기록만 고르면 그 문장에 나오는 것을 골라 그려요.</p>
   </form>
   <section class="panel" aria-labelledby="imagesTitle">
-    <h2 id="imagesTitle">그린 이미지</h2>
+    <h2 id="imagesTitle" data-i18n="images.title">그린 이미지</h2>
     <p class="note" id="imagesNote"></p>
     <div class="images" id="images"></div>
-    <p class="empty" id="imagesEmpty">아직 그린 이미지가 없어요.</p>
+    <p class="empty" id="imagesEmpty" data-i18n="images.empty">아직 그린 이미지가 없어요.</p>
   </section>
   </div>
 
   <!-- 카드: pick a record and an image, shape the card, then bundle cards into sets -->
   <div class="view" id="viewCards" aria-labelledby="titleCards" hidden>
-  <h1 class="view-title" id="titleCards">카드</h1>
+  <h1 class="view-title" id="titleCards" data-i18n="nav.cards">카드</h1>
 
   <section class="panel builder" id="builder" aria-labelledby="builderTitle">
-    <h2 id="builderTitle">카드 만들기</h2>
-    <label class="step" for="cardRecord"><span class="step-n">1</span> 기록 고르기</label>
+    <h2 id="builderTitle" data-i18n="builder.title">카드 만들기</h2>
+    <label class="step" for="cardRecord"><span class="step-n">1</span> <span data-i18n="step.record">기록 고르기</span></label>
     <select id="cardRecord"></select>
     <p class="note" id="cardRecordNote"></p>
 
     <div id="builderBody" hidden>
-      <div class="step"><span class="step-n">2</span> 이미지 고르기 <button class="link" id="goDraw" type="button">새로 그리기</button></div>
-      <div class="image-pick" id="imagePick" role="radiogroup" aria-label="카드에 넣을 이미지"></div>
+      <div class="step"><span class="step-n">2</span> <span data-i18n="step.image">이미지 고르기</span> <button class="link" id="goDraw" type="button" data-i18n="goDraw">새로 그리기</button></div>
+      <div class="image-pick" id="imagePick" role="radiogroup" aria-label="카드에 넣을 이미지" data-i18n-aria="imagePick"></div>
 
-      <div class="step"><span class="step-n">3</span> 내용 고르기</div>
+      <div class="step"><span class="step-n">3</span> <span data-i18n="step.content">내용 고르기</span></div>
       <fieldset class="choice compact">
-        <legend class="sr">카드에 쓸 문장</legend>
+        <legend class="sr" data-i18n="which.legend">카드에 쓸 문장</legend>
         <label class="option"><input type="radio" name="bwhich" id="bWhichClosest" value="closest"><span class="opt-body"><span class="sentence small-s" id="bClosest"></span></span></label>
         <label class="option" id="bOptNatural"><input type="radio" name="bwhich" id="bWhichNatural" value="natural"><span class="opt-body"><span class="sentence small-s" id="bNatural"></span></span></label>
       </fieldset>
       <div id="bItems"></div>
 
-      <div class="step"><span class="step-n">4</span> 미리보기</div>
+      <div class="step"><span class="step-n">4</span> <span data-i18n="step.preview">미리보기</span></div>
       <p class="note" id="previewNote">체크한 항목만 카드에 들어가요.</p>
       <div class="preview" id="preview"></div>
       <div class="row edit-row">
         <button class="ghost small" id="editToggle" type="button">직접 고치기</button>
-        <button class="ghost small" id="saveVersion" type="button" hidden>이 버전 저장</button>
-        <button class="link" id="resetCustom" type="button" hidden>체크 기준으로 되돌리기</button>
+        <button class="ghost small" id="saveVersion" type="button" hidden data-i18n="saveVersion">이 버전 저장</button>
+        <button class="link" id="resetCustom" type="button" hidden data-i18n="resetCustom">체크 기준으로 되돌리기</button>
       </div>
       <div class="card-edit" id="cardEdit" hidden></div>
       <div class="card-versions" id="cardVersions" hidden>
-        <span class="kicker">저장한 버전</span>
+        <span class="kicker" data-i18n="versions.saved">저장한 버전</span>
         <div class="chips" id="cardVersionList"></div>
       </div>
       <div class="overflow" id="overflow" hidden>
-        <p>내용이 카드 한 장에 다 들어가지 않아요. 두 장으로 나누거나 체크를 몇 개 풀어 주세요.</p>
+        <p data-i18n="overflow">내용이 카드 한 장에 다 들어가지 않아요. 두 장으로 나누거나 체크를 몇 개 풀어 주세요.</p>
       </div>
       <div class="split-row" id="splitRow">
         <button class="link" id="splitToggle" type="button">두 장으로 나누기</button>
@@ -239,12 +243,12 @@
 
   <section class="panel" aria-labelledby="collectTitle">
     <div class="section-title">
-      <h2 id="collectTitle">내 카드</h2>
-      <button class="link" id="clearSel" type="button" hidden>선택 해제</button>
+      <h2 id="collectTitle" data-i18n="mycards">내 카드</h2>
+      <button class="link" id="clearSel" type="button" hidden data-i18n="clearSel">선택 해제</button>
     </div>
-    <p class="note">카드를 눌러 고르면 고른 순서대로 번호가 붙어요. 최대 7개를 한 묶음으로 만들 수 있어요.</p>
+    <p class="note" data-i18n="mycards.note">카드를 눌러 고르면 고른 순서대로 번호가 붙어요. 최대 7개를 한 묶음으로 만들 수 있어요.</p>
     <ul class="entries" id="entries"></ul>
-    <p class="empty" id="entriesEmpty">아직 카드가 없어요. 위에서 기록과 이미지를 골라 카드를 저장해 보세요.</p>
+    <p class="empty" id="entriesEmpty" data-i18n="entries.empty">아직 카드가 없어요. 위에서 기록과 이미지를 골라 카드를 저장해 보세요.</p>
     <div class="bundle-bar" id="bundleBar" hidden>
       <span class="status" id="selCount"></span>
       <button class="btn" id="bundle" type="button">카드 묶음 만들기</button>
@@ -253,9 +257,9 @@
 
   <section class="panel" aria-labelledby="setsTitle">
     <div class="section-title">
-      <h2 id="setsTitle">카드 묶음</h2>
+      <h2 id="setsTitle" data-i18n="sets">카드 묶음</h2>
     </div>
-    <p class="note">이미지를 길게 눌러 사진에 저장하거나, 저장 버튼을 누르세요.</p>
+    <p class="note" data-i18n="sets.note">이미지를 길게 눌러 사진에 저장하거나, 저장 버튼을 누르세요.</p>
     <div id="batches" class="batch-list"></div>
   </section>
   </div>
