@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BIG 5 성격검사</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="app" class="app" aria-live="polite"></main>
+
+  <template id="tpl-intro">
+    <section class="screen intro">
+      <p class="eyebrow">BIG 5 성격검사</p>
+      <h1>나를 이루는 다섯 가지 성향</h1>
+      <p class="lead">개방성, 성실성, 외향성, 우호성, 신경성을 90문항으로 측정합니다. 약 10분 걸립니다.</p>
+      <ul class="notes">
+        <li>오래 고민하지 말고 지금의 나에 가까운 쪽을 고르세요.</li>
+        <li>키보드 <kbd>1</kbd>–<kbd>5</kbd>로 답하고 <kbd>←</kbd>로 이전 문항으로 돌아갈 수 있습니다.</li>
+        <li>응답은 이 브라우저에만 저장됩니다.</li>
+      </ul>
+      <div class="actions" data-slot="actions"></div>
+    </section>
+  </template>
+
+  <template id="tpl-quiz">
+    <section class="screen quiz">
+      <div class="progress">
+        <div class="progress-meta">
+          <button type="button" class="link" data-action="prev">← 이전</button>
+          <span data-slot="count"></span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="90" data-slot="bar">
+          <div class="progress-fill" data-slot="fill"></div>
+        </div>
+      </div>
+      <p class="q-no" data-slot="no"></p>
+      <h2 class="q-text" data-slot="text"></h2>
+      <div class="choices" role="radiogroup" data-slot="choices"></div>
+      <div class="quiz-foot">
+        <button type="button" class="link" data-action="next">다음 →</button>
+      </div>
+    </section>
+  </template>
+
+  <template id="tpl-result">
+    <section class="screen result">
+      <p class="eyebrow">결과</p>
+      <h1>나의 BIG 5 점수</h1>
+      <p class="lead small">점수는 20–100점입니다. 막대 위 세로선은 평균(서울대학교 행복연구센터, 2025)입니다. 높고 낮음에 좋고 나쁨은 없습니다.</p>
+      <div class="traits" data-slot="traits"></div>
+
+      <details class="raw">
+        <summary>문항별 응답 보기</summary>
+        <p class="small muted">* 표시는 역채점 문항입니다 (6 − 응답).</p>
+        <div class="table-wrap" data-slot="raw"></div>
+      </details>
+
+      <div class="actions">
+        <button type="button" class="btn" data-action="copy">결과 JSON 복사</button>
+        <button type="button" class="btn ghost" data-action="restart">처음부터 다시</button>
+      </div>
+      <p class="small muted" data-slot="toast" role="status"></p>
+    </section>
+  </template>
+
+  <script src="js/data.js"></script>
+  <script src="js/scoring.js"></script>
+  <script src="js/result-view.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
