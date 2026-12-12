@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BIG 5 결과 · 2026-12-12</title>
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <main class="app">
+    <section class="screen result">
+      <p class="eyebrow">BIG 5 결과 · <time id="taken-at"></time></p>
+      <h1>2026년 12월 12일의 나</h1>
+      <p class="lead small">점수는 20–100점입니다. 막대 위 세로선은 평균(서울대학교 행복연구센터, 2025)입니다. 높고 낮음에 좋고 나쁨은 없습니다.</p>
+
+      <div class="summary" id="summary"></div>
+
+      <h2 class="section-title">요인별 점수</h2>
+      <div class="traits" id="traits"></div>
+
+      <h2 class="section-title">하위요인 30개, 높은 순</h2>
+      <p class="small muted">하위요인 점수는 3–15점입니다.</p>
+      <div id="ranking"></div>
+
+      <details class="raw">
+        <summary>문항별 응답 보기</summary>
+        <p class="small muted">* 표시는 역채점 문항입니다 (6 − 응답).</p>
+        <div class="table-wrap" id="raw"></div>
+      </details>
+
+      <p class="small muted"><a href="../index.html">검사 다시 하기 →</a></p>
+    </section>
+  </main>
+
+  <script>
+    // 2026-12-12 응답 원본. 점수는 이 응답으로 매번 다시 채점한다.
+    const RECORD = {
+      takenAt: "2026-12-12T11:50:48.678Z",
+      answers: [
+        5, 5, 5, 4, 2, 4, 1, 2, 4, 4,
+        4, 1, 4, 4, 4, 4, 5, 4, 4, 1,
+        3, 5, 5, 5, 3, 4, 4, 5, 4, 4,
+        5, 4, 5, 4, 4, 5, 5, 2, 5, 2,
+        1, 4, 5, 4, 5, 4, 4, 5, 5, 5,
+        4, 1, 2, 5, 1, 3, 4, 3, 4, 1,
+        5, 4, 5, 1, 4, 4, 4, 5, 5, 5,
+        4, 4, 4, 5, 4, 4, 4, 4, 1, 1,
+        2, 4, 4, 2, 5, 4, 2, 5, 4, 2,
+      ],
+    };
+  </script>
+  <script src="../js/data.js"></script>
+  <script src="../js/scoring.js"></script>
+  <script src="../js/result-view.js"></script>
+  <script>
+    (function () {
+      const data = window.BIG5_DATA;
+      const view = window.Big5ResultView;
+      const result = window.Big5Scoring.score(RECORD.answers, data);
+
+      const taken = new Date(RECORD.takenAt);
+      const time = document.getElementById("taken-at");
+      time.dateTime = RECORD.takenAt;
+      time.textContent = taken.toLocaleString("ko-KR", {
+        timeZone: "Asia/Seoul", year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit",
+      });
+
+      // 요약: 5개 요인 점수를 한 줄로
+      const summary = document.getElementById("summary");
+      for (const t of result) {
+        const card = document.createElement("div");
+        card.className = "summary-card";
+        card.innerHTML = `<span class="summary-name"></span><b></b><span class="summary-diff"></span>`;
+        card.children[0].textContent = t.name;
+        card.children[1].textContent = t.score;
+        card.children[2].textContent = view.formatDiff(t.diff);
+        summary.append(card);
+      }
+
+      view.renderTraits(document.getElementById("traits"), result);
+      view.renderFacetRanking(document.getElementById("ranking"), result);
+      view.renderRaw(document.getElementById("raw"), result, data.QUESTIONS);
+    })();
+  </script>
+</body>
+</html>
